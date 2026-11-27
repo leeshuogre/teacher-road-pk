@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教案設計｜把寶可夢變成英文課</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .step { color: var(--muted); font-size: 0.85em; letter-spacing: 0.05em; margin: 0 0 0.4em; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.6em; margin: 1em 0; }
+    .card {
+      text-align: left; background: #1b1b1b; border: 1px solid #333; color: var(--text);
+      font: inherit; font-size: 0.92em; line-height: 1.6; padding: 0.8em 0.9em; border-radius: 10px; cursor: pointer;
+    }
+    .card:hover, .card:focus-visible { border-color: var(--link); outline: none; }
+    .card.on { border-color: var(--link); background: #16253a; }
+    .card .src { display: block; color: var(--muted); font-size: 0.85em; margin-top: 0.3em; }
+    .card.good { border-color: var(--good); }
+    .card.bad { border-color: var(--bad); }
+    .fb { display: block; font-size: 0.85em; margin-top: 0.4em; }
+    .card.good .fb { color: var(--good); }
+    .card.bad .fb { color: var(--bad); }
+    .match { background: #1b1b1b; border: 1px solid #333; border-radius: 10px; padding: 0.8em 1em; margin: 0 0 0.7em; }
+    .match .en { font-family: Georgia, "Times New Roman", serif; font-size: 1.02em; }
+    .match .en b { color: var(--warn); font-weight: 600; }
+    .match select { margin-top: 0.5em; font: inherit; font-size: 0.9em; background: #111; color: var(--text); border: 1px solid #444; border-radius: 6px; padding: 0.3em 0.5em; }
+    .match.good { border-color: var(--good); }
+    .match.bad { border-color: var(--bad); }
+    .primary {
+      margin-top: 0.8em; font: inherit; background: var(--link); color: #001428; border: 0;
+      border-radius: 8px; padding: 0.55em 1.2em; cursor: pointer; font-weight: 600;
+    }
+    .primary:disabled { opacity: 0.4; cursor: default; }
+    .plan { background: #1b1b1b; border-left: 3px solid var(--good); border-radius: 6px; padding: 0.8em 1em; margin: 1em 0; }
+    .plan li { margin: 0.2em 0; }
+    .pdf { width: 100%; height: 70vh; border: 1px solid #333; border-radius: 8px; background: #fff; margin-top: 0.6em; }
+  </style>
+</head>
+<body>
+  <main id="root"></main>
+
+  <script src="state.js"></script>
+  <script>
+    // Where the teacher's real handout lives. Leave empty until the PDF is published
+    // (GitHub Pages or an Omeka S item URL); the last step then shows a placeholder.
+    const HANDOUT_URL = "";
+
+    const MATERIALS = [
+      { id: "dex",    ok: true,  text: "遊戲內的英文圖鑑描述（自己截圖、改寫成短句）", src: "例：It hides in shadows…",
+        fb: "真實語料又貼近他的興趣，改寫後難度可控。" },
+      { id: "stats",  ok: true,  text: "身高、體重、屬性、弱點等資料欄位", src: "例：Height 2' 04\"、Weakness: Fire",
+        fb: "適合做比較、判斷的句子，例如誰比較重。" },
+      { id: "card",   ok: true,  text: "自己重新設計的「圖鑑卡」版面", src: "照官方資料自行排版",
+        fb: "自己整理資料、標示出處，最安全也最好控制。" },
+      { id: "fanart", ok: false, text: "網路上搜到的同人插畫", src: "來源不明的社群圖片",
+        fb: "作者與授權不明，放進教材有版權風險。" },
+      { id: "book",   ok: false, text: "整本付費參考書直接掃描", src: "坊間文法書",
+        fb: "直接複製付費教材有著作權問題，也跟學生興趣無關。" },
+      { id: "anime",  ok: false, text: "整集動畫影片", src: "約 20 分鐘",
+        fb: "太長、語速快，又有版權疑慮；一堂課很難消化。" }
+    ];
+
+    const SENTENCES = [
+      { id: "s1", html: "Bulbasaur is the Pokémon <b>that has a seed on its back</b>.", answer: "adj" },
+      { id: "s2", html: "<b>If Gengar appears</b>, a room will become much colder.", answer: "adv" },
+      { id: "s3", html: "The guide tells us <b>what the Pokémon are afraid of</b>.", answer: "noun" }
+    ];
+    const CLAUSES = { adj: "形容詞子句（修飾名詞）", adv: "副詞子句（條件／時間）", noun: "名詞子句（當受詞）" };
+
+    const ACTIVITIES = [
+      { id: "dexread", text: "先讀圖鑑卡，再用 True / False 判斷句子對不對", good: true,
+        fb: "從「看懂他喜歡的東西」出發，文法在閱讀裡自然出現。" },
+      { id: "write",   text: "請學生為自己最喜歡的寶可夢寫一張英文圖鑑卡", good: true,
+        fb: "讓他用英文表達自己的興趣，產出型任務動機最強。" },
+      { id: "rules",   text: "先講完三種子句的文法規則，再發學習單練習", good: false,
+        fb: "寶可夢只剩下例句裡的名字，跟傳統講述法差別不大，動機很難被點燃。" }
+    ];
+
+    const root = document.getElementById("root");
+    const picked = new Set();
+
+    function header(n, title) {
+      return `<p class="step">STEP ${n} / 3</p><h2 style="font-size:1.15em;margin:0 0 0.6em">${title}</h2>`;
+    }
+
+    // ---------- gate ----------
+    function start() {
+      const s = PK.load();
+      if (s.stage !== "found") {
+        root.innerHTML = `
+          <div class="passage">
+            <p class="narr">你還沒找到教案設計的切入點。</p>
+            <p class="hint">先和小宇聊聊，再到他的座位旁找找線索吧。</p>
+          </div>`;
+        return;
+      }
+      root.innerHTML = `
+        <div class="passage">
+          <p class="narr">放學後，辦公室只剩下你。</p>
+          <p class="narr">桌上攤著下週要教的單元：<strong>三大從屬子句</strong>。</p>
+          <p>你想起小宇書包上的寶貝球——如果這堂課，能用他每天都在看的英文來上呢？</p>
+          <div class="choices"><button class="link" id="go">開始設計教案</button></div>
+        </div>`;
+      document.getElementById("go").onclick = step1;
+    }
+
+    // ---------- step 1: collect materials ----------
+    function step1() {
+      picked.clear();
+      root.innerHTML = `
+        <div class="passage">
+          ${header(1, "蒐集素材：哪些適合放進教材？")}
+          <p class="narr">選出你會使用的素材（可複選），再按「確認」。</p>
+          <div class="cards">${MATERIALS.map(m => `
+            <button class="card" data-id="${m.id}">${m.text}<span class="src">${m.src}</span><span class="fb"></span></button>`).join("")}
+          </div>
+          <button class="primary" id="ok" disabled>確認</button>
+          <div id="msg"></div>
+        </div>`;
+      const ok = document.getElementById("ok");
+      root.querySelectorAll(".card").forEach(c => c.onclick = () => {
+        if (ok.dataset.done) return;
+        c.classList.toggle("on");
+        c.classList.contains("on") ? picked.add(c.dataset.id) : picked.delete(c.dataset.id);
+        ok.disabled = picked.size === 0;
+      });
+      ok.onclick = () => {
+        if (ok.dataset.done) return step2();
+        let right = 0;
+        MATERIALS.forEach(m => {
+          const c = root.querySelector(`[data-id="${m.id}"]`);
+          const chosen = picked.has(m.id);
+          if (chosen || m.ok) {
+            c.classList.add(m.ok ? "good" : "bad");
+            c.querySelector(".fb").textContent = (chosen ? "" : "（你沒選）") + m.fb;
+          }
+          if (chosen === m.ok) right++;
+        });
+        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.materials = [...picked]; s.lesson.materialScore = right; });
+        PK.log("lesson-materials", { picked: [...picked], right });
+        document.getElementById("msg").innerHTML = right === MATERIALS.length
+          ? `<p class="result-good">素材判斷全對！</p>`
+          : `<p class="narr">好的素材要同時貼近學生興趣、份量適中，而且合法可用。</p>`;
+        ok.textContent = "下一步";
+        ok.dataset.done = "1";
+      };
+    }
+
+    // ---------- step 2: map to learning goals ----------
+    function step2() {
+      const opts = `<option value="">選擇子句類型…</option>` +
+        Object.entries(CLAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+      root.innerHTML = `
+        <div class="passage">
+          ${header(2, "對準學習目標：這句圖鑑描述用了哪一種子句？")}
+          <p class="narr">把蒐集到的句子，對應到這個單元要教的三大從屬子句。</p>
+          ${SENTENCES.map(s => `
+            <div class="match" data-id="${s.id}">
+              <div class="en">${s.html}</div>
+              <select>${opts}</select>
+              <span class="fb"></span>
+            </div>`).join("")}
+          <button class="primary" id="ok" disabled>檢查</button>
+          <div id="msg"></div>
+        </div>`;
+      const ok = document.getElementById("ok");
+      const sels = [...root.querySelectorAll("select")];
+      sels.forEach(s => s.onchange = () => ok.disabled = sels.some(x => !x.value));
+      ok.onclick = () => {
+        if (ok.dataset.done) return step3();
+        let right = 0;
+        SENTENCES.forEach((s, i) => {
+          const box = root.querySelector(`[data-id="${s.id}"]`);
+          const good = sels[i].value === s.answer;
+          if (good) right++;
+          box.classList.add(good ? "good" : "bad");
+          box.querySelector(".fb").innerHTML = good ? "" : `<br><span class="hint">正確答案：${CLAUSES[s.answer]}</span>`;
+          sels[i].disabled = true;
+        });
+        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.clauseScore = right; });
+        PK.log("lesson-clauses", { right });
+        document.getElementById("msg").innerHTML = right === SENTENCES.length
+          ? `<p class="result-good">三種子句都對上了！同一份圖鑑，就能涵蓋整個單元。</p>`
+          : `<p class="narr">看起來陌生的文法，其實早就藏在學生熟悉的文字裡。</p>`;
+        ok.textContent = "下一步";
+        ok.dataset.done = "1";
+      };
+    }
+
+    // ---------- step 3: choose activity ----------
+    function step3() {
+      root.innerHTML = `
+        <div class="passage">
+          ${header(3, "設計活動：你要怎麼帶這堂課？")}
+          ${ACTIVITIES.map(a => `<button class="option" data-id="${a.id}">${a.text}</button>`).join("")}
+          <div id="msg"></div>
+        </div>`;
+      root.querySelectorAll(".option").forEach(b => b.onclick = () => {
+        const a = ACTIVITIES.find(x => x.id === b.dataset.id);
+        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.activity = a.id; });
+        PK.log("lesson-activity", { id: a.id });
+        if (!a.good) {
+          document.getElementById("msg").innerHTML = `<p class="result-bad">再想想。</p><p class="narr">${a.fb}</p>`;
+          return;
+        }
+        reveal(a);
+      });
+    }
+
+    // ---------- reveal ----------
+    function reveal(activity) {
+      const s = PK.update(x => { x.lesson.done = true; });
+      PK.log("lesson-done", {});
+      const matNames = MATERIALS.filter(m => s.lesson.materials.includes(m.id) && m.ok).map(m => m.text);
+      const pdf = HANDOUT_URL
+        ? `<iframe class="pdf" src="${HANDOUT_URL}" title="從屬子句講義"></iframe>
+           <p class="note"><a href="${HANDOUT_URL}" target="_blank" rel="noopener" style="color:var(--link)">在新視窗開啟講義</a></p>`
+        : `<p class="note">（講義 PDF 尚未上線）</p>`;
+      root.innerHTML = `
+        <div class="passage">
+          <p class="result-good">✓ 教案雛形完成</p>
+          <div class="plan">
+            <ul>
+              <li><strong>切入點：</strong>小宇正在玩的寶可夢</li>
+              <li><strong>素材：</strong>${matNames.length ? matNames.join("、") : "（未選到合適素材）"}</li>
+              <li><strong>學習目標：</strong>三大從屬子句（形容詞、副詞、名詞子句）</li>
+              <li><strong>活動：</strong>${activity.text}</li>
+            </ul>
+          </div>
+          <p class="narr">${activity.fb}</p>
+          <p>這是一位老師真的為這樣的學生做出來的講義：</p>
+          ${pdf}
+          <p class="narr" style="margin-top:1.2em">從一句不經意的自言自語，到一份講義——<br>這就是老師在課堂外看不見的專業。</p>
+        </div>`;
+    }
+
+    start();
+  </script>
+</body>
+</html>

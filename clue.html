@@ -15,6 +15,7 @@
     const ITEMS = {
       pokeball: {
         img: "img/pokeball.png",
+        glance: `<p class="narr">書包拉鍊上掛著一顆紅白相間的球形吊飾。</p>`,
         found: `<p class="narr">書包拉鍊上掛著一顆紅白相間的寶貝球吊飾，邊緣已經磨得有點舊了。</p>
                 <p class="narr">你想起他自言自語的那句話：</p>
                 <p class="whisper">「……不過昨天終於抓到那隻了。」</p>
@@ -58,7 +59,7 @@
         root.innerHTML = `
           <div class="passage">
             ${imgTag()}
-            ${item.found}
+            ${item.glance || item.found}
             <p class="hint">你還不太認識這位學生。先去和他聊聊吧。</p>
             ${PK.storageOk() ? "" : `<div class="choices"><button class="link" id="skip">我已經和他聊過了</button></div>`}
           </div>`;

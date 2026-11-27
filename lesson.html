@@ -67,13 +67,25 @@
     ];
     const CLAUSES = { adj: "形容詞子句（修飾名詞）", adv: "副詞子句（條件／時間）", noun: "名詞子句（當受詞）" };
 
+    // One correct answer: it matches what the real handout does (read the guide → True / False → complete sentences).
     const ACTIVITIES = [
-      { id: "dexread", text: "先讀圖鑑卡，再用 True / False 判斷句子對不對", good: true,
-        fb: "從「看懂他喜歡的東西」出發，文法在閱讀裡自然出現。" },
-      { id: "write",   text: "請學生為自己最喜歡的寶可夢寫一張英文圖鑑卡", good: true,
-        fb: "讓他用英文表達自己的興趣，產出型任務動機最強。" },
-      { id: "rules",   text: "先講完三種子句的文法規則，再發學習單練習", good: false,
-        fb: "寶可夢只剩下例句裡的名字，跟傳統講述法差別不大，動機很難被點燃。" }
+      { id: "dexread", correct: true,
+        text: "先讀寶可夢圖鑑卡，再用 True / False 判斷含有子句的句子",
+        fb: "先讓他「讀懂」自己喜歡的東西，再判斷句子對不對：任務門檻低、很快就有成功經驗，三種子句也在閱讀中自然出現。這也正是講義採用的設計——先輸入、再產出。" },
+      { id: "write",
+        text: "請學生為自己最喜歡的寶可夢寫一張英文圖鑑卡",
+        why: [
+          "對英語動機低落、程度落後的學生來說，一開始就要「寫」，門檻太高，很容易又一次挫敗。",
+          "還沒看過足夠的子句例句，就直接要求產出，學生不知道怎麼下手，也很難用到這次要教的子句。",
+          "比較適合放在課程後段，當作讀完、判斷完之後的延伸任務（先輸入、再產出）。"
+        ] },
+      { id: "rules",
+        text: "先講完三種子句的文法規則，再發學習單練習",
+        why: [
+          "寶可夢只剩下例句裡的名字，學生前半堂還是在聽他「聽不懂」的文法講解。",
+          "跟傳統講述法差別不大，小宇很可能在規則講到一半就又趴下了。",
+          "關聯性要放在課程的開頭，才能先把學生拉進來，而不是最後才出現。"
+        ] }
     ];
 
     const root = document.getElementById("root");
@@ -197,10 +209,20 @@
         </div>`;
       root.querySelectorAll(".option").forEach(b => b.onclick = () => {
         const a = ACTIVITIES.find(x => x.id === b.dataset.id);
-        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.activity = a.id; });
+        PK.update(s => {
+          s.lesson = s.lesson || {};
+          s.lesson.activity = a.id;
+          s.lesson.activityTries = (s.lesson.activityTries || 0) + 1;
+          if (!s.lesson.firstActivity) s.lesson.firstActivity = a.id;
+        });
         PK.log("lesson-activity", { id: a.id });
-        if (!a.good) {
-          document.getElementById("msg").innerHTML = `<p class="result-bad">再想想。</p><p class="narr">${a.fb}</p>`;
+        if (!a.correct) {
+          b.classList.add("tried");
+          b.style.borderColor = "var(--bad)";
+          document.getElementById("msg").innerHTML = `
+            <p class="result-bad">這個設計還需要多考量：</p>
+            <ul class="narr" style="margin-top:0">${a.why.map(t => `<li>${t}</li>`).join("")}</ul>
+            <p class="hint">再選一次看看。</p>`;
           return;
         }
         reveal(a);
@@ -228,6 +250,8 @@
             </ul>
           </div>
           <p class="narr">${activity.fb}</p>
+          ${s.lesson.firstActivity && s.lesson.firstActivity !== activity.id
+            ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === s.lesson.firstActivity).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
           <p>這是一位老師真的為這樣的學生做出來的講義：</p>
           ${pdf}
           <p class="narr" style="margin-top:1.2em">從一句不經意的自言自語，到一份講義——<br>這就是老師在課堂外看不見的專業。</p>

@@ -61,9 +61,12 @@
     ];
 
     const SENTENCES = [
-      { id: "s1", html: "Bulbasaur is the Pokémon <b>that has a seed on its back</b>.", answer: "adj" },
-      { id: "s2", html: "<b>If Gengar appears</b>, a room will become much colder.", answer: "adv" },
-      { id: "s3", html: "The guide tells us <b>what the Pokémon are afraid of</b>.", answer: "noun" }
+      { id: "s1", html: "Bulbasaur is the Pokémon <b>that has a seed on its back</b>.", answer: "adj",
+        hint: "粗體部分緊跟在 the Pokémon 後面，是在說明「哪一隻」寶可夢嗎？" },
+      { id: "s2", html: "<b>If Gengar appears</b>, a room will become much colder.", answer: "adv",
+        hint: "粗體部分用 If 開頭，交代的是主要子句在「什麼條件下」會發生。" },
+      { id: "s3", html: "The guide tells us <b>what the Pokémon are afraid of</b>.", answer: "noun",
+        hint: "粗體部分放在 tells us 後面，回答的是圖鑑「告訴我們什麼」。" }
     ];
     const CLAUSES = { adj: "形容詞子句（修飾名詞）", adv: "副詞子句（條件／時間）", noun: "名詞子句（當受詞）" };
 
@@ -130,31 +133,53 @@
           <div id="msg"></div>
         </div>`;
       const ok = document.getElementById("ok");
+      const card = id => root.querySelector(`[data-id="${id}"]`);
       root.querySelectorAll(".card").forEach(c => c.onclick = () => {
         if (ok.dataset.done) return;
         c.classList.toggle("on");
         c.classList.contains("on") ? picked.add(c.dataset.id) : picked.delete(c.dataset.id);
+        // once the visitor changes a flagged card, clear its warning
+        c.classList.remove("bad");
+        c.querySelector(".fb").textContent = "";
         ok.disabled = picked.size === 0;
       });
       ok.onclick = () => {
         if (ok.dataset.done) return step2();
-        let right = 0;
-        MATERIALS.forEach(m => {
-          const c = root.querySelector(`[data-id="${m.id}"]`);
-          const chosen = picked.has(m.id);
-          if (chosen || m.ok) {
-            c.classList.add(m.ok ? "good" : "bad");
-            c.querySelector(".fb").textContent = (chosen ? "" : "（你沒選）") + m.fb;
-          }
-          if (chosen === m.ok) right++;
+        const wrongPicked = MATERIALS.filter(m => !m.ok && picked.has(m.id));
+        const missed = MATERIALS.filter(m => m.ok && !picked.has(m.id));
+        const right = MATERIALS.filter(m => picked.has(m.id) === m.ok).length;
+        const st = PK.update(s => {
+          s.lesson = s.lesson || {};
+          s.lesson.materialTries = (s.lesson.materialTries || 0) + 1;
+          if (s.lesson.materialScore === undefined) s.lesson.materialScore = right;   // first attempt counts
+          s.lesson.materials = [...picked];
         });
-        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.materials = [...picked]; s.lesson.materialScore = right; });
-        PK.log("lesson-materials", { picked: [...picked], right });
-        document.getElementById("msg").innerHTML = right === MATERIALS.length
-          ? `<p class="result-good">素材判斷全對！</p>`
-          : `<p class="narr">好的素材要同時貼近學生興趣、份量適中，而且合法可用。</p>`;
-        ok.textContent = "下一步";
-        ok.dataset.done = "1";
+        PK.log("lesson-materials", { picked: [...picked], right, attempt: st.lesson.materialTries });
+
+        if (!wrongPicked.length && !missed.length) {
+          MATERIALS.filter(m => m.ok).forEach(m => {
+            card(m.id).classList.add("good");
+            card(m.id).querySelector(".fb").textContent = m.fb;
+          });
+          document.getElementById("msg").innerHTML =
+            `<p class="result-good">素材都選對了！</p>
+             <p class="narr">好的素材要同時貼近學生興趣、份量適中，而且合法可用。</p>`;
+          ok.textContent = "下一步";
+          ok.dataset.done = "1";
+          return;
+        }
+
+        wrongPicked.forEach(m => {
+          card(m.id).classList.add("bad");
+          card(m.id).querySelector(".fb").textContent = m.fb;
+        });
+        document.getElementById("msg").innerHTML = `
+          <p class="result-bad">這份素材清單還需要調整：</p>
+          <ul class="narr" style="margin-top:0">
+            ${wrongPicked.length ? `<li>標紅色的素材放進教材會出問題，看看卡片上的說明，把它們拿掉。</li>` : ""}
+            ${missed.length ? `<li>還有 ${missed.length} 項適合的素材沒選到。想一想：還有哪些東西是小宇熟悉、份量剛好，又能合法使用的？</li>` : ""}
+          </ul>
+          <p class="hint">再選一次看看。</p>`;
       };
     }
 
@@ -180,22 +205,43 @@
       sels.forEach(s => s.onchange = () => ok.disabled = sels.some(x => !x.value));
       ok.onclick = () => {
         if (ok.dataset.done) return step3();
-        let right = 0;
+        const results = SENTENCES.map((s, i) => sels[i].value === s.answer);
+        const right = results.filter(Boolean).length;
+        const st = PK.update(s => {
+          s.lesson = s.lesson || {};
+          s.lesson.clauseTries = (s.lesson.clauseTries || 0) + 1;
+          if (s.lesson.clauseScore === undefined) s.lesson.clauseScore = right;   // first attempt counts
+        });
+        PK.log("lesson-clauses", { right, attempt: st.lesson.clauseTries });
+
         SENTENCES.forEach((s, i) => {
           const box = root.querySelector(`[data-id="${s.id}"]`);
-          const good = sels[i].value === s.answer;
-          if (good) right++;
-          box.classList.add(good ? "good" : "bad");
-          box.querySelector(".fb").innerHTML = good ? "" : `<br><span class="hint">正確答案：${CLAUSES[s.answer]}</span>`;
-          sels[i].disabled = true;
+          box.classList.remove("good", "bad");
+          if (results[i]) {
+            box.classList.add("good");
+            box.querySelector(".fb").innerHTML = "";
+            sels[i].disabled = true;
+          } else {
+            box.classList.add("bad");
+            box.querySelector(".fb").innerHTML = `<br><span class="hint">提示：${s.hint}</span>`;
+            sels[i].value = "";
+          }
         });
-        PK.update(s => { s.lesson = s.lesson || {}; s.lesson.clauseScore = right; });
-        PK.log("lesson-clauses", { right });
-        document.getElementById("msg").innerHTML = right === SENTENCES.length
-          ? `<p class="result-good">三種子句都對上了！同一份圖鑑，就能涵蓋整個單元。</p>`
-          : `<p class="narr">看起來陌生的文法，其實早就藏在學生熟悉的文字裡。</p>`;
-        ok.textContent = "下一步";
-        ok.dataset.done = "1";
+
+        if (right === SENTENCES.length) {
+          document.getElementById("msg").innerHTML =
+            `<p class="result-good">三種子句都對上了！</p>
+             <p class="narr">同一份圖鑑，就能涵蓋整個單元——看起來陌生的文法，其實早就藏在學生熟悉的文字裡。</p>`;
+          ok.textContent = "下一步";
+          ok.dataset.done = "1";
+          ok.disabled = false;
+          return;
+        }
+        ok.disabled = true;
+        document.getElementById("msg").innerHTML = `
+          <p class="result-bad">有 ${SENTENCES.length - right} 句還沒對上。</p>
+          <p class="narr">標紅色的句子再看一次：先找出粗體的子句，再想想它在句子裡扮演什麼角色——是在說明前面的名詞、交代條件，還是當作動詞的受詞？</p>
+          <p class="hint">再選一次看看。</p>`;
       };
     }
 
@@ -222,6 +268,7 @@
           document.getElementById("msg").innerHTML = `
             <p class="result-bad">這個設計還需要多考量：</p>
             <ul class="narr" style="margin-top:0">${a.why.map(t => `<li>${t}</li>`).join("")}</ul>
+            <p class="narr">想一想：對現在的小宇來說，這堂課的第一步最需要的是什麼——是馬上產出，還是先讓他讀得懂、做得到？</p>
             <p class="hint">再選一次看看。</p>`;
           return;
         }

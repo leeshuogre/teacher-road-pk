@@ -33,6 +33,14 @@
       document.getElementById("ok").textContent = PK.storageOk() ? "是" : "否（已改用記憶體模式）";
     };
     document.getElementById("reset").onclick = () => { PK.reset(); show(); };
+    // Test hook: index.html?set=<stage>&choice=<id> writes progress directly,
+    // so cross-frame sharing can be checked without playing the dialogue.
+    const q = new URLSearchParams(location.search);
+    if (q.get("reset") !== null) PK.reset();
+    if (q.get("set")) PK.update(s => {
+      s.stage = q.get("set");
+      if (q.get("choice")) { s.choice = q.get("choice"); s.firstChoice = s.firstChoice || s.choice; }
+    });
     show();
   </script>
 </body>

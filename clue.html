@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>線索</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="root"></main>
+
+  <script src="state.js"></script>
+  <script>
+    // One page for every object around Student A's seat: clue.html?item=<id>
+    const ITEMS = {
+      pokeball: {
+        img: "img/pokeball.png",
+        found: `<p class="narr">書包拉鍊上掛著一顆紅白相間的寶貝球吊飾，邊緣已經磨得有點舊了。</p>
+                <p class="narr">你想起他自言自語的那句話：</p>
+                <p class="whisper">「……不過昨天終於抓到那隻了。」</p>
+                <p>他在玩<strong>寶可夢</strong>。而寶可夢的招式、圖鑑、道具說明，幾乎全都是英文。</p>`
+      },
+      basketball: {
+        img: "img/basketball.png",
+        found: `<p class="narr">桌子底下塞著一顆籃球，上面用麥克筆寫著「每天 200 球」。</p>
+                <p class="narr">字跡看起來不像小宇的。</p>`,
+        why: `這是爸爸要求的練習，不是小宇自己的興趣。用他「被要求」的事情設計教案，英文很可能只會變成另一件被逼著做的事。`
+      },
+      drawing: {
+        img: "img/drawing.png",
+        found: `<p class="narr">課本空白處畫滿了小人，有些還被橡皮擦擦掉一半。</p>`,
+        why: `畫畫比較像是「聽不懂時打發時間」的行為，是逃避的訊號，不一定是他真正投入的興趣。`
+      },
+      phone: {
+        img: "img/phone.png",
+        found: `<p class="narr">抽屜裡的手機螢幕亮著，停在一則沒點開的英文通知。</p>`,
+        why: `「看到英文就跳過」描述的是他的困難，而不是興趣。從困難切入，很難讓他產生想學的動機。`
+      }
+    };
+
+    const root = document.getElementById("root");
+    const id = new URLSearchParams(location.search).get("item");
+    const item = ITEMS[id];
+
+    function imgTag() {
+      return item.img ? `<img class="clue-img" src="${item.img}" alt="" onerror="this.remove()">` : "";
+    }
+
+    function render() {
+      if (!item) {
+        root.innerHTML = `<p class="narr">（這裡沒有什麼特別的。）</p>`;
+        return;
+      }
+      const s = PK.load();
+
+      // Not talked to the student yet.
+      if (s.stage === "new") {
+        root.innerHTML = `
+          <div class="passage">
+            ${imgTag()}
+            ${item.found}
+            <p class="hint">你還不太認識這位學生。先去和他聊聊吧。</p>
+            ${PK.storageOk() ? "" : `<div class="choices"><button class="link" id="skip">我已經和他聊過了</button></div>`}
+          </div>`;
+        const skip = document.getElementById("skip");
+        if (skip) skip.onclick = () => { PK.update(st => st.stage = "chose"); render(); };
+        return;
+      }
+
+      if (id === QUESTION.correct) return success(s);
+      return wrong(s);
+    }
+
+    function success(s) {
+      if (s.stage !== "found") {
+        PK.update(st => st.stage = "found");
+        PK.log("found", { item: id });
+      }
+      const changed = s.firstChoice && s.firstChoice !== QUESTION.correct;
+      root.innerHTML = `
+        <div class="passage">
+          ${imgTag()}
+          ${item.found}
+          <p class="result-good">✓ 你找到教案設計的切入點了！</p>
+          ${changed ? `<p class="narr">你一開始選的是 ${optionText(s.firstChoice)}，但這個吊飾讓你重新理解了他。</p>` : ""}
+          <p class="narr">學生真正投入的事物，就是讓學習產生「關聯性」的入口。</p>
+          <p class="note">下一步：教案設計（製作中）</p>
+        </div>`;
+    }
+
+    function wrong(s) {
+      const st = PK.update(x => x.wrongClicks++);
+      PK.log("wrong", { item: id });
+      const hint = st.wrongClicks >= 2
+        ? `<p class="hint">提示：回想一下，他哪一句話的語氣，跟其他幾句不一樣？</p>`
+        : "";
+      root.innerHTML = `
+        <div class="passage">
+          ${imgTag()}
+          ${item.found}
+          <p class="result-bad">這好像不是你要找的線索。</p>
+          <p class="narr">${item.why}</p>
+          ${hint}
+          <div class="choices"><button class="link" id="rethink">重新判斷</button></div>
+        </div>`;
+      document.getElementById("rethink").onclick = ask;
+    }
+
+    function ask() {
+      renderQuestion(root, {
+        onChoose: choice => {
+          PK.update(x => { x.choice = choice; });
+          PK.log("choose", { id: choice, where: "clue:" + id });
+          root.innerHTML = `
+            <div class="passage">
+              <p>你的新判斷：</p>
+              <p class="say">${optionText(choice)}</p>
+              <p>關掉這個視窗，在小宇的座位旁<strong>再找找看</strong>能證明它的線索。</p>
+            </div>`;
+        },
+        onTimeout: () => {
+          PK.update(x => x.timeouts++);
+          PK.log("timeout", { where: "clue:" + id });
+          root.innerHTML = `
+            <div class="passage">
+              <p class="result-bad">時間到。</p>
+              <p class="narr">課堂不會停下來等你。</p>
+              <div class="choices"><button class="link" id="again">再想一次</button></div>
+            </div>`;
+          document.getElementById("again").onclick = ask;
+        }
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>

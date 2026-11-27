@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PK 展間｜測試面板</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    pre { background: #1b1b1b; padding: 1em; border-radius: 8px; font-size: 14px; white-space: pre-wrap; }
+    a { color: var(--link); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 style="font-size:1.3em">PK 展間：學生 A（測試面板）</h1>
+    <p class="narr">這一頁只是開發測試用，不會放進展間。</p>
+    <ul>
+      <li><a href="student-a.html">學生 A 對話（小宇頭上的「?」）</a></li>
+      <li><a href="clue.html?item=pokeball">線索：寶貝球吊飾（正確）</a></li>
+      <li><a href="clue.html?item=basketball">線索：籃球（錯誤）</a></li>
+      <li><a href="clue.html?item=drawing">線索：塗鴉課本（錯誤）</a></li>
+      <li><a href="clue.html?item=phone">線索：手機（錯誤）</a></li>
+    </ul>
+    <p>目前進度：</p>
+    <pre id="state"></pre>
+    <p class="narr">localStorage 可用：<span id="ok"></span></p>
+    <button class="option" id="reset" style="width:auto">重設進度</button>
+  </main>
+  <script src="state.js"></script>
+  <script>
+    const show = () => {
+      document.getElementById("state").textContent = JSON.stringify(PK.load(), null, 2);
+      document.getElementById("ok").textContent = PK.storageOk() ? "是" : "否（已改用記憶體模式）";
+    };
+    document.getElementById("reset").onclick = () => { PK.reset(); show(); };
+    show();
+  </script>
+</body>
+</html>

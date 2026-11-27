@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學生 A｜小宇</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <button class="back" id="back" title="上一步" hidden>↶</button>
+  <main id="root"></main>
+
+  <script src="state.js"></script>
+  <script>
+    // Dialogue passages. Each passage: html + choices [{label, to}].
+    // Edit the text here; keep the four key lines in sync with QUESTION in state.js.
+    const P = {
+      start: {
+        html: `<p class="narr">英文課前五分鐘。</p>
+               <p class="narr">小宇趴在桌上，英文課本還停在第一頁。</p>`,
+        choices: [
+          { label: "輕拍他的肩膀", to: "wake" },
+          { label: "先在他旁邊坐下", to: "wake" }
+        ]
+      },
+      wake: {
+        html: `<p class="narr">小宇抬頭看了你一眼，又把臉埋回手臂裡。</p>
+               <p class="say">「……老師，英文課可以不要上嗎？我肚子痛。」</p>`,
+        choices: [
+          { label: "「哪裡不舒服？要不要去健康中心？」", to: "stomach" },
+          { label: "「是肚子痛，還是不想上英文？」", to: "honest" }
+        ]
+      },
+      stomach: {
+        html: `<p class="say">「也沒有很痛啦……」</p>
+               <p class="narr">他摸摸肚子，眼神飄向窗外。</p>`,
+        choices: [{ label: "「那你平常下課都在做什麼？」", to: "basketball" }]
+      },
+      honest: {
+        html: `<p class="narr">他愣了一下，小聲說：</p>
+               <p class="say">「……反正上了也聽不懂。」</p>`,
+        choices: [{ label: "「那你平常下課都在做什麼？」", to: "basketball" }]
+      },
+      basketball: {
+        html: `<p class="say">「打籃球啊。」</p>
+               <p class="narr">他嘆了一口氣。</p>
+               <p class="say">「我爸叫我去練籃球，每天都要練，很累。」</p>`,
+        choices: [{ label: "「那上課的時候呢？」", to: "drawing" }]
+      },
+      drawing: {
+        html: `<p class="say">「上課喔……都在畫畫啦，反正聽不懂。」</p>
+               <p class="narr">他把課本推過來，空白處畫滿了小人。</p>`,
+        choices: [{ label: "「那你平常會碰到英文嗎？」", to: "phone" }]
+      },
+      phone: {
+        html: `<p class="say">「英文喔……手機上有英文我都直接跳過，看不懂。」</p>
+               <p class="narr">他把手機塞回抽屜。上課鐘還沒響。</p>
+               <p class="narr">他突然低頭笑了一下，自言自語：</p>
+               <p class="whisper">「……不過昨天終於抓到那隻了。」</p>`,
+        choices: [{ label: "「嗯？你說什麼？」", to: "nothing" }]
+      },
+      nothing: {
+        html: `<p class="say">「沒事啦。」</p>
+               <p class="narr">上課鐘響了。小宇慢吞吞地坐好。</p>
+               <p class="narr">你走回講台，腦中還在轉著剛剛的對話……</p>`,
+        choices: [{ label: "開始思考", action: "question" }]
+      }
+    };
+
+    const root = document.getElementById("root");
+    const back = document.getElementById("back");
+    const history = [];
+
+    function show(id, push = true) {
+      if (push && history.at(-1) !== id) history.push(id);
+      back.hidden = history.length < 2;
+      const p = P[id];
+      root.innerHTML = `<div class="passage">${p.html}<div class="choices"></div></div>`;
+      const box = root.querySelector(".choices");
+      p.choices.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "link";
+        b.textContent = c.label;
+        b.onclick = () => c.action === "question" ? askQuestion() : show(c.to);
+        box.appendChild(b);
+      });
+    }
+
+    back.onclick = () => {
+      if (history.length < 2) return;
+      history.pop();
+      show(history.at(-1), false);
+    };
+
+    function askQuestion() {
+      back.hidden = true;
+      PK.update(s => { if (s.stage === "new") s.stage = "talked"; });
+      renderQuestion(root, {
+        onChoose: id => {
+          PK.update(s => {
+            s.choice = id;
+            if (!s.firstChoice) s.firstChoice = id;
+            if (s.stage !== "found") s.stage = "chose";
+          });
+          PK.log("choose", { id, where: "dialogue" });
+          afterChoice(id);
+        },
+        onTimeout: () => {
+          PK.update(s => s.timeouts++);
+          PK.log("timeout", { where: "dialogue" });
+          root.innerHTML = `
+            <div class="passage">
+              <p class="result-bad">時間到。</p>
+              <p class="narr">你還在猶豫，小宇已經又趴回桌上了。</p>
+              <p class="narr">在真實的課堂裡，猶豫本身也是一種選擇。</p>
+              <div class="choices"><button class="link" id="again">再想一次</button></div>
+            </div>`;
+          document.getElementById("again").onclick = askQuestion;
+        }
+      });
+    }
+
+    function afterChoice(id) {
+      const s = PK.load();
+      const done = s.stage === "found";
+      root.innerHTML = `
+        <div class="passage">
+          <p>你的判斷：</p>
+          <p class="say">${optionText(id)}</p>
+          ${done
+            ? `<p class="result-good">你已經在小宇的座位旁找到關鍵線索了。</p>`
+            : `<p class="narr">不過，光憑一句話還不夠。</p>
+               <p>關掉這個視窗，走到<strong>小宇的座位旁</strong>，找找看有沒有能證明你判斷的線索。</p>`}
+          <div class="choices"><button class="link" id="replay">重新聽一次對話</button></div>
+        </div>`;
+      document.getElementById("replay").onclick = () => { history.length = 0; show("start"); };
+    }
+
+    // Returning visitors who already chose land on their status, not the start.
+    const s = PK.load();
+    if (s.stage === "chose" || s.stage === "found") afterChoice(s.choice);
+    else show("start");
+  </script>
+</body>
+</html>

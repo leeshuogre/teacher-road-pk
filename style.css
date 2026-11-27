@@ -1,0 +1,92 @@
+:root {
+  --bg: #111;
+  --text: #eee;
+  --muted: #9a9a9a;
+  --link: #4ba3ff;
+  --link-hover: #8cc6ff;
+  --good: #5fd38d;
+  --bad: #ff7a7a;
+  --warn: #ffcf5c;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 28px 64px;
+}
+
+.passage { animation: fade 0.35s ease; }
+@keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+.passage p { margin: 0 0 1em; }
+.say { color: #fff; }
+.narr { color: #cfcfcf; }
+.whisper { color: #bdbdbd; font-size: 0.92em; font-style: italic; }
+
+.choices { margin-top: 1.4em; display: flex; flex-direction: column; gap: 0.5em; align-items: flex-start; }
+
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--link);
+  cursor: pointer;
+  text-align: left;
+}
+button.link:hover, button.link:focus-visible { color: var(--link-hover); text-decoration: underline; outline: none; }
+
+.back {
+  position: fixed;
+  left: 16px;
+  top: 16px;
+  font-size: 22px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.back:hover { color: var(--text); }
+
+/* Question card */
+.qcard h2 { font-size: 1.05em; font-weight: 600; margin: 0 0 0.8em; }
+.timer { height: 6px; background: #333; border-radius: 3px; overflow: hidden; margin: 0 0 1.4em; }
+.timer > div { height: 100%; background: var(--warn); width: 100%; transition: width 0.2s linear; }
+.timer.low > div { background: var(--bad); }
+.timer-label { color: var(--muted); font-size: 0.85em; margin: -1em 0 1.2em; }
+
+.option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #1b1b1b;
+  border: 1px solid #333;
+  color: var(--text);
+  font: inherit;
+  padding: 0.7em 1em;
+  margin: 0 0 0.6em;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.option:hover, .option:focus-visible { border-color: var(--link); outline: none; }
+.option .tag { color: var(--link); margin-right: 0.6em; font-weight: 600; }
+
+.result-good { color: var(--good); font-weight: 600; }
+.result-bad { color: var(--bad); font-weight: 600; }
+.hint { color: var(--warn); }
+
+.clue-img { display: block; width: 220px; max-width: 60%; margin: 0 0 1.2em; border-radius: 12px; }
+
+.note { color: var(--muted); font-size: 0.85em; margin-top: 2.4em; }

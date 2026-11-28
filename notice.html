@@ -16,6 +16,11 @@
     h1 { color: #b3201a; font-size: clamp(28px, 6vw, 60px); margin: 0 0 0.4em; padding-bottom: 0.35em; border-bottom: 5px solid #c0261d; }
     p { color: #1e2430; font-weight: 700; font-size: clamp(24px, 5vw, 50px); line-height: 1.6; margin: 0.25em 0; }
     p.role { font-weight: 400; color: #4a5160; font-size: clamp(15px, 2.4vw, 22px); margin-top: 1.4em; }
+    body { flex-direction: column; }
+    .restart { margin-top: 18px; font: inherit; font-size: 13px; color: #e8d9c8; background: transparent;
+               border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    .restart:hover { color: #fff; border-color: #fff; }
+    .restart:disabled { cursor: default; opacity: 0.8; }
   </style>
 </head>
 <body>
@@ -26,5 +31,15 @@
     <p>有哪些同學，<br>看起來不太一樣？</p>
     <p class="role">下堂課是你教的英文，你也是這個班的導師。</p>
   </div>
+  <button id="restart" class="restart">↺ 從頭開始（清除這次參觀的進度）</button>
+  <script src="state.js"></script>
+  <script>
+    // Progress also expires by itself after an hour idle (state.js); this is for an immediate fresh start.
+    document.getElementById("restart").onclick = function () {
+      PK.reset();
+      this.textContent = "✓ 已清除，可以從頭開始了";
+      this.disabled = true;
+    };
+  </script>
 </body>
 </html>

@@ -26,16 +26,24 @@ const PK = (() => {
     log: []              // simple event log for later scoring
   });
 
+  // Progress belongs to one visit. On a shared exhibition computer the next
+  // visitor must start fresh, so a save untouched for an hour (or an old save
+  // without a timestamp) counts as a new visit.
+  const IDLE_MS = 60 * 60 * 1000;
+
   function load() {
     if (!storageOk) return memory || (memory = blank());
     try {
-      return JSON.parse(localStorage.getItem(KEY)) || blank();
+      const s = JSON.parse(localStorage.getItem(KEY));
+      if (!s || !s.updated || Date.now() - s.updated > IDLE_MS) return blank();
+      return s;
     } catch (e) {
       return blank();
     }
   }
 
   function save(s) {
+    s.updated = Date.now();
     if (!storageOk) { memory = s; return; }
     localStorage.setItem(KEY, JSON.stringify(s));
   }

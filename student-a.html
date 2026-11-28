@@ -16,8 +16,10 @@
     // Edit the text here; keep the four key lines in sync with QUESTION in state.js.
     const P = {
       start: {
-        html: `<p class="narr">英文課前五分鐘。</p>
-               <p class="narr">小宇趴在桌上，英文課本還停在第一頁。</p>`,
+        html: () => (STORY.bDone(PK.load())
+          ? `<p class="narr">小晴回到座位後，你走到教室中間。</p>`
+          : `<p class="narr">下課時間，教室裡吵吵鬧鬧的。</p>`) +
+          `<p class="narr">小宇卻一個人趴在桌上。他的英文課本掉在椅子旁的地上，他也沒去撿。</p>`,
         choices: [
           { label: "輕拍他的肩膀", to: "wake" },
           { label: "先在他旁邊坐下", to: "wake" }
@@ -43,26 +45,26 @@
       },
       basketball: {
         html: `<p class="say">「打籃球啊。」</p>
-               <p class="narr">他嘆了一口氣。</p>
+               <p class="narr">他瞄了一眼腳邊的籃球，嘆了一口氣。</p>
                <p class="say">「我爸叫我去練籃球，每天都要練，很累。」</p>`,
         choices: [{ label: "「那上課的時候呢？」", to: "drawing" }]
       },
       drawing: {
         html: `<p class="say">「上課喔……都在畫畫啦，反正聽不懂。」</p>
-               <p class="narr">他把課本推過來，空白處畫滿了小人。</p>`,
+               <p class="narr">他用腳把地上的課本往桌子底下撥了撥。</p>`,
         choices: [{ label: "「那你平常會碰到英文嗎？」", to: "phone" }]
       },
       phone: {
-        html: `<p class="say">「英文喔……手機上有英文我都直接跳過，看不懂。」</p>
-               <p class="narr">他把手機塞回抽屜。上課鐘還沒響。</p>
-               <p class="narr">他突然低頭笑了一下，自言自語：</p>
+        html: `<p class="say">「英文喔……看到英文我都直接跳過，反正看不懂。」</p>
+               <p class="narr">他瞄了一眼隔壁空桌上那支亮著的手機。</p>
+               <p class="narr">接著低頭看了看掛在桌邊的書包，嘴角動了一下，自言自語：</p>
                <p class="whisper">「……不過昨天終於抓到那隻了。」</p>`,
         choices: [{ label: "「嗯？你說什麼？」", to: "nothing" }]
       },
       nothing: {
         html: `<p class="say">「沒事啦。」</p>
-               <p class="narr">上課鐘響了。小宇慢吞吞地坐好。</p>
-               <p class="narr">你走回講台，腦中還在轉著剛剛的對話……</p>`,
+               <p class="narr">小宇又把臉埋回手臂裡。</p>
+               <p class="narr">你站起身，腦中還在轉著剛剛的對話……</p>`,
         choices: [{ label: "開始思考", action: "question" }]
       }
     };
@@ -75,7 +77,7 @@
       if (push && history.at(-1) !== id) history.push(id);
       back.hidden = history.length < 2;
       const p = P[id];
-      root.innerHTML = `<div class="passage">${p.html}<div class="choices"></div></div>`;
+      root.innerHTML = `<div class="passage">${typeof p.html === "function" ? p.html() : p.html}<div class="choices"></div></div>`;
       const box = root.querySelector(".choices");
       p.choices.forEach(c => {
         const b = document.createElement("button");

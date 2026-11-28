@@ -23,7 +23,7 @@
       },
       basketball: {
         img: "img/basketball.png",
-        found: `<p class="narr">桌子底下塞著一顆籃球，上面用麥克筆寫著「每天 200 球」。</p>
+        found: `<p class="narr">小宇的腳邊放著一顆籃球，上面用麥克筆寫著「每天 200 球」。</p>
                 <p class="narr">字跡看起來不像小宇的。</p>`,
         why: `這是爸爸要求的練習，不是小宇自己的興趣。用他「被要求」的事情設計教案，英文很可能只會變成另一件被逼著做的事。`
       },
@@ -97,19 +97,42 @@
     }
 
     function success(s) {
+      let bellDue = false;
       if (s.stage !== "found") {
         PK.update(st => st.stage = "found");
         PK.log("found", { item: id });
+        bellDue = STORY.complete("a");
       }
+      s = PK.load();
       const changed = s.firstChoice && s.firstChoice !== QUESTION.correct;
-      root.innerHTML = `
-        <div class="passage">
+      const head = `
           ${imgTag()}
           ${item.found}
           <p class="result-good">✓ 你找到教案設計的切入點了！</p>
           ${changed ? `<p class="narr">你一開始選的是 ${optionText(s.firstChoice)}，但這個吊飾讓你重新理解了他。</p>` : ""}
-          <p class="narr">學生真正投入的事物，就是讓學習產生「關聯性」的入口。</p>
-          <div class="choices"><button class="link" onclick="location.href='lesson.html'">下一步：把這個發現變成教案 →</button></div>
+          <p class="narr">學生真正投入的事物，就是讓學習產生「關聯性」的入口。</p>`;
+
+      // Xiaoqing already handled: this is the second student, so the bell rings now.
+      if (bellDue || (STORY.bDone(s) && !STORY.bellRung(s))) {
+        root.innerHTML = `<div class="passage">${head}
+          <div class="choices"><button class="link" id="next">繼續</button></div></div>`;
+        document.getElementById("next").onclick = () => { STORY.ringBell(); afterBellScreen(); };
+        return;
+      }
+      if (STORY.bellRung(s)) return afterBellScreen();
+
+      // Xiaoyu first: still break time - go to the laptop on the teacher's desk.
+      root.innerHTML = `<div class="passage">${head}
+          <p>離上課還有幾分鐘。趁這個發現還熱騰騰的，先把想法記下來吧。</p>
+          <p class="hint">關掉這個視窗，走到<strong>教室前面的辦公桌</strong>，點桌上的<strong>筆電 💻</strong>。</p>
+        </div>`;
+    }
+
+    function afterBellScreen() {
+      const s = PK.load();
+      root.innerHTML = `<div class="passage">
+          ${STORY.bellScreen("上課鐘響了。小宇慢吞吞地坐好，你走上講台，開始上第一節的英文課。")}
+          <div style="margin-top:1.4em">${STORY.afterBell(s)}</div>
         </div>`;
     }
 

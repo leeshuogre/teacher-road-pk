@@ -104,13 +104,12 @@
       { at: 60, label: "交出聯絡簿" },
       { at: 85, label: "說出心事" }
     ];
-    // Where "前往家長展間" should lead (a Curation Cosmos block URL). Empty = not built yet.
-    const PARENTS_URL = "";
+    // PARENTS_URL (家長展間) and the shared story flow live in state.js.
 
     const STAGES = {
       open: { gate: 30, rounds: [
-        { scene: `<p class="narr">早自習結束，同學們都把聯絡簿交到講桌上了。</p>
-                   <p class="narr">只有小晴站在講台旁，把聯絡簿緊緊抱在胸前，遲遲沒有放下來。</p>`,
+        { scene: `<p class="narr">早自習的時候，同學們都把聯絡簿交到老師的辦公桌上了。</p>
+                   <p class="narr">只有小晴站在辦公桌旁，把聯絡簿緊緊抱在胸前，遲遲沒有放下來。</p>`,
           ask: "你會怎麼開口？",
           options: [
             { text: "「沒關係，你先拿著。看你今天好像有點心事？」", d: 20,
@@ -301,12 +300,14 @@
     function intro() {
       document.getElementById("hud").hidden = true;
       const s = PK.load();
-      const aDone = s.stage === "found" || (s.lesson && s.lesson.done);
+      const aFirst = STORY.aFound(s);
       root.innerHTML = `
         <div class="passage">
-          <p class="result-bad" style="font-size:1.1em">⏰ 再 2 分鐘就要上課囉！</p>
-          ${aDone ? `<p class="narr">剛剛處理小宇的事，已經花掉大半節下課了。</p>` : ""}
-          <p class="narr">你注意到小晴站在講台旁，手裡緊緊抱著聯絡簿。</p>
+          ${aFirst
+            ? `<p class="result-bad" style="font-size:1.1em">⏰ 再 2 分鐘就要上課囉！</p>
+               <p class="narr">剛剛和小宇聊完${STORY.lessonDone(s) ? "、又在筆電前想了一陣子" : ""}，下課時間只剩一點點了。</p>`
+            : `<p class="result-bad" style="font-size:1.1em">⏰ 小晴看起來隨時會轉身回座位——你只有 2 分鐘。</p>`}
+          <p class="narr">你注意到小晴站在辦公桌旁，手裡緊緊抱著聯絡簿。</p>
           <p>接下來，每一次回話前，請把三種說法依照「<strong>你覺得小晴的信任度會提升多少</strong>」排序。你排在第一名的那句，就是你真正說出口的話。</p>
           <p class="narr">留意上方小晴的表情與信任度：信任度要達到門檻，她才會願意開口、交出聯絡簿，說出真正的心事。</p>
           <div class="choices"><button class="link" id="go">開始（倒數計時）</button></div>
@@ -430,15 +431,32 @@
         return;
       }
       clearInterval(timer); running = false; drawClock();
-      root.innerHTML = `
-        <div class="passage">
+      const bellDue = STORY.complete("b");
+      const head = `
           <p class="say">「……好。可是老師，我媽很兇喔。」</p>
-          <p class="narr">小晴回到座位時，上課鐘剛好響起。</p>
-          <p class="result-good">✓ 你贏得了小晴的信任（信任度 ${trust}，剩下 ${Math.round(timeLeft)} 秒）</p>
-          <p>放學後，你拿起手機，打開和小晴媽媽的 LINE 對話框……</p>
-          <div class="choices">${PARENTS_URL
-            ? `<button class="link" onclick="location.href='${PARENTS_URL}'">前往家長展間 →</button>`
-            : `<span class="note">前往家長展間（建置中）</span>`}</div>
+          <p class="result-good">✓ 你贏得了小晴的信任（信任度 ${trust}，剩下 ${Math.round(timeLeft)} 秒）</p>`;
+
+      // Xiaoyu already handled: second student, the bell rings now.
+      if (bellDue || STORY.bellRung(PK.load())) {
+        root.innerHTML = `<div class="passage">${head}
+            <div class="choices"><button class="link" id="next">繼續</button></div></div>`;
+        document.getElementById("next").onclick = () => {
+          if (!STORY.bellRung(PK.load())) STORY.ringBell();
+          document.getElementById("hud").hidden = true;
+          root.innerHTML = `<div class="passage">
+              ${STORY.bellScreen("上課鐘響了。小晴回到座位，你走上講台，開始上第一節的英文課。")}
+              <div style="margin-top:1.4em">${STORY.afterBell()}</div>
+            </div>`;
+        };
+        return;
+      }
+
+      // Xiaoqing first: no bell yet - point to Xiaoyu.
+      root.innerHTML = `
+        <div class="passage">${head}
+          <p class="narr">小晴回到座位。你在心裡記下：放學後，要找時間和小晴的媽媽聊聊。</p>
+          <p class="narr">下課還剩幾分鐘。你這才注意到，教室中間有個男生從剛剛就一直趴在桌上……</p>
+          <p class="hint">關掉這個視窗，點小宇頭上的「?」。</p>
         </div>`;
     }
 
@@ -447,7 +465,7 @@
       PK.log("b-timeout", { trust });
       root.innerHTML = `
         <div class="passage">
-          <p class="result-bad">噹——上課鐘響了。</p>
+          <p class="result-bad">時間到了。</p>
           <p class="narr">小晴說了聲「我等一下再交」，抱著聯絡簿回到座位。</p>
           <p class="narr">說錯話不只會讓信任下降，也會用掉寶貴的時間。</p>
           <p class="hint">再試一次看看。</p>

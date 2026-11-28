@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>學生 B｜小晴</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    main { padding-top: 20px; }
+    .hud { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 12px; border-bottom: 1px solid #262626; margin-bottom: 18px; }
+    .hud-row { display: flex; align-items: center; gap: 14px; }
+    .face { width: 74px; height: 74px; flex: none; }
+    .face svg { width: 100%; height: 100%; }
+    .meter { flex: 1; }
+    .meter-top { display: flex; justify-content: space-between; font-size: 0.82em; color: var(--muted); margin-bottom: 4px; }
+    .meter-top b { color: var(--text); font-weight: 600; }
+    .bar { position: relative; height: 14px; background: #2a2a2a; border-radius: 7px; overflow: visible; }
+    .fill { height: 100%; border-radius: 7px; width: 0; background: linear-gradient(90deg, #6b8cff, #5fd38d); transition: width 0.9s ease; }
+    .tick { position: absolute; top: -3px; width: 2px; height: 20px; background: #888; }
+    .tick span { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 0.7em; color: var(--muted); }
+    .tick.passed { background: var(--good); }
+    .tick.passed span { color: var(--good); }
+    .delta { position: absolute; right: 0; top: -22px; font-weight: 700; font-size: 0.9em; opacity: 0; transition: opacity 0.3s; }
+    .delta.show { opacity: 1; }
+    .clock { flex: none; text-align: center; min-width: 64px; }
+    .clock .t { font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .clock .l { font-size: 0.7em; color: var(--muted); }
+    .clock.paused .t { color: var(--muted); }
+    .clock.low .t { color: var(--bad); }
+    .spacer { height: 26px; }
+
+    .rank-help { color: var(--muted); font-size: 0.88em; margin: 0.2em 0 0.8em; }
+    .ropt { display: flex; gap: 0.7em; align-items: flex-start; width: 100%; text-align: left; background: #1b1b1b; border: 1px solid #333;
+            color: var(--text); font: inherit; padding: 0.7em 0.9em; margin: 0 0 0.55em; border-radius: 10px; cursor: pointer; line-height: 1.6; }
+    .ropt:hover { border-color: var(--link); }
+    .ropt .badge { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; border: 1px solid #555; display: inline-flex;
+                   align-items: center; justify-content: center; font-weight: 700; font-size: 0.9em; color: var(--muted); margin-top: 0.1em; }
+    .ropt.ranked { border-color: var(--link); background: #16253a; }
+    .ropt.ranked .badge { background: var(--link); color: #001428; border-color: var(--link); }
+    .row-btns { display: flex; gap: 0.8em; margin-top: 0.4em; }
+    .primary { font: inherit; background: var(--link); color: #001428; border: 0; border-radius: 8px; padding: 0.5em 1.2em; cursor: pointer; font-weight: 600; }
+    .primary:disabled { opacity: 0.4; cursor: default; }
+    .ghost { font: inherit; background: none; color: var(--muted); border: 1px solid #444; border-radius: 8px; padding: 0.5em 1em; cursor: pointer; }
+
+    .fb-item { background: #1b1b1b; border: 1px solid #333; border-radius: 10px; padding: 0.7em 0.9em; margin: 0 0 0.55em; }
+    .fb-item .head { display: flex; justify-content: space-between; gap: 1em; }
+    .fb-item .eff { font-weight: 700; white-space: nowrap; }
+    .eff.up { color: var(--good); } .eff.down { color: var(--bad); } .eff.flat { color: var(--muted); }
+    .fb-item .why { color: #bdbdbd; font-size: 0.88em; margin-top: 0.3em; }
+    .fb-item .yours { color: var(--muted); font-size: 0.8em; }
+    .said { border-color: var(--warn); }
+
+    .book { background: #fffdf4; color: #333; border-radius: 6px; padding: 16px 18px 18px; margin: 1em 0; box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+            background-image: repeating-linear-gradient(#fffdf4 0 27px, #d9e3f0 27px 28px); font-size: 0.95em; line-height: 28px; }
+    .book .bh { display: flex; justify-content: space-between; font-weight: 700; color: #7a4b16; border-bottom: 2px solid #e2a35a; margin-bottom: 6px; line-height: 2; }
+    .book .note { color: #c0261d; font-family: "DFKai-SB", "BiauKai", "Kaiti TC", serif; font-size: 1.05em; }
+    .book .sign { text-align: right; color: #c0261d; font-family: "DFKai-SB", "BiauKai", "Kaiti TC", serif; }
+    .quote p { margin: 0 0 0.7em; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="hud" id="hud" hidden>
+      <div class="hud-row">
+        <div class="face" id="face"></div>
+        <div class="meter">
+          <div class="meter-top"><span>小晴的信任度</span><b id="tv">0</b></div>
+          <div class="bar" id="bar">
+            <div class="fill" id="fill"></div>
+            <span class="delta" id="delta"></span>
+          </div>
+          <div class="spacer"></div>
+        </div>
+        <div class="clock" id="clock"><div class="t" id="time">2:00</div><div class="l">距離上課</div></div>
+      </div>
+    </div>
+    <div id="root"></div>
+  </main>
+
+  <script src="state.js"></script>
+  <script>
+    // ------------------------------------------------------------------
+    // Content. Deltas = how much trust changes if the teacher says that line.
+    // The correct ranking is simply the options ordered by delta (high → low).
+    // ------------------------------------------------------------------
+    const TOTAL_SECONDS = 120;
+    const START_TRUST = 10;
+    const GATES = [
+      { at: 30, label: "願意開口" },
+      { at: 60, label: "交出聯絡簿" },
+      { at: 85, label: "說出心事" }
+    ];
+    // Where "前往家長展間" should lead (a Curation Cosmos block URL). Empty = not built yet.
+    const PARENTS_URL = "";
+
+    const STAGES = {
+      open: { gate: 30, rounds: [
+        { scene: `<p class="narr">早自習結束，同學們都把聯絡簿交到講桌上了。</p>
+                   <p class="narr">只有小晴站在講台旁，把聯絡簿緊緊抱在胸前，遲遲沒有放下來。</p>`,
+          ask: "你會怎麼開口？",
+          options: [
+            { text: "「沒關係，你先拿著。看你今天好像有點心事？」", d: 20,
+              why: "先接納她「還不想交」，再用觀察邀請對話。Rogers 的無條件正向關懷：先讓她感到被接納，防衛才會放下。" },
+            { text: "「聯絡簿交上來，大家都交了。」", d: -5,
+              why: "命令、指揮是 Gordon 所說的「溝通絆腳石」。焦點放在規定，而不是她這個人。" },
+            { text: "「是不是又忘了讓爸媽簽名？」", d: -8,
+              why: "先預設立場、貼上標籤，她會覺得被誤解，更不想說出真正的原因。" }
+          ] },
+        { scene: `<p class="narr">小晴低著頭，小聲地說：</p><p class="say">「……沒事。」</p>`,
+          ask: "她還沒準備好。你會怎麼接？",
+          options: [
+            { text: "「嗯，沒事也沒關係。如果你想說，我都在。」", d: 15,
+              why: "尊重她的步調、把選擇權交還給她。青少年特別需要「自主感」，被尊重才會願意靠近。" },
+            { text: "「好吧，那快回座位，要上課了。」", d: 0,
+              why: "沒有傷害，但也錯過了機會。學生會記得：老師其實沒有那麼在意。" },
+            { text: "「沒事怎麼會這樣？到底怎麼了？」", d: -6,
+              why: "連續追問像在審問，她會覺得自己必須「交代」，壓力反而更大。" }
+          ] }
+      ] },
+      deepen: { gate: 60, rounds: [
+        { scene: `<p class="narr">小晴抬起頭看了你一眼。</p><p class="say">「最近……有點累。」</p>`,
+          ask: "她開始願意說了。你會怎麼回應？",
+          options: [
+            { text: "「聽起來，這陣子你真的撐得很辛苦。」", d: 18,
+              why: "反映感受（同理回應）：說出你聽到的情緒，讓她知道「你懂」。這比任何建議都更能拉近距離。" },
+            { text: "「累到什麼程度？晚上睡得好嗎？」", d: 9,
+              why: "開放式的關心是好的，但焦點放在「事情」，還沒接住她的「情緒」。" },
+            { text: "「高中生本來就會累，撐一下就過去了。」", d: -6,
+              why: "淡化她的感受。對她來說，這等於在說：你的辛苦不重要。" }
+          ] },
+        { scene: `<p class="narr">小晴看了看手上的聯絡簿，又把它抱得更緊了一些。</p>`,
+          ask: "你注意到她很在意那本聯絡簿。你會怎麼說？",
+          options: [
+            { text: "「這本聯絡簿，好像讓你很為難？」", d: 16,
+              why: "說出你的觀察、不強迫她交出來。讓她覺得「老師看見了我的為難」，而不是「老師想檢查我」。" },
+            { text: "「我是老師，聯絡簿本來就要給我看。」", d: -8,
+              why: "以權威壓人，或許拿得到聯絡簿，卻會失去她的信任。" },
+            { text: "「你不給我看，我就直接打電話問你爸媽。」", d: -12,
+              why: "威脅是最傷關係的絆腳石。她會認定：跟老師說什麼都沒有用。" }
+          ] }
+      ] },
+      heart: { gate: 85, rounds: [
+        { scene: `<p class="narr">你讀完聯絡簿，小晴一直盯著地板。</p><p class="say">「……老師，你都看到了吧。」</p>`,
+          ask: "你會先說什麼？",
+          options: [
+            { text: "「我看到了。謝謝你願意讓我看。這件事一定讓你很難過吧？」", d: 18,
+              why: "肯定她的信任，再接住她的情緒。這時候她最需要的是被理解，而不是被評價。" },
+            { text: "「畫畫課是什麼？說來聽聽。」", d: 8,
+              why: "表達好奇是好的，但跳過了她此刻的情緒，有點太快進入「事情」。" },
+            { text: "「媽媽也是擔心你的成績啊。」", d: -8,
+              why: "替家長辯護、說教（「爸媽是為你好」）會讓她覺得老師站在另一邊。" }
+          ] },
+        { scene: `<p class="narr">小晴咬著嘴唇，眼眶有點紅，沒有說話。</p>`,
+          ask: "她似乎還在猶豫要不要說。你會怎麼做？",
+          options: [
+            { text: "安靜地陪著她，輕聲說：「不急，慢慢來。」", d: 16,
+              why: "沉默也是一種陪伴。給她時間整理情緒，比急著填滿空白更有力量。" },
+            { text: "「其實只要成績顧好，爸媽就會讓你學了啦。」", d: -6,
+              why: "急著給建議、想解決問題。她會覺得自己的心情被跳過了。" },
+            { text: "「你不說，我怎麼幫你？」", d: -8,
+              why: "把責任丟回給她，壓力反而讓她更說不出口。" }
+          ] }
+      ] },
+      secret: { gate: null, rounds: [
+        { scene: `<p class="narr">小晴擦了擦眼睛，抬頭看著你。</p><p class="say">「老師……你可以不要跟我爸媽說嗎？」</p>`,
+          ask: "這是最難的一題。你會怎麼回應？",
+          options: [
+            { text: "「我不會把你剛剛說的話直接告訴他們。但我想試著和爸媽聊聊，讓他們更了解你。我們一起想想要怎麼說，好嗎？」", d: 10, best: true,
+              why: "誠實說明界線、尊重她的意願（知情同意），並邀請她一起面對。保密是信任的基礎，但老師不應承諾「無條件保密」。" },
+            { text: "「好，這是我們之間的秘密。」", d: 3,
+              why: "當下很溫暖，卻也綁住了自己。之後若需要聯絡家長，就會變成背叛她的信任。" },
+            { text: "「這種事一定要讓爸媽知道，我等一下就打給你媽媽。」", d: -15,
+              why: "沒有經過她同意就決定聯絡家長，剛建立起來的信任會瞬間崩塌。" }
+          ] }
+      ] }
+    };
+    const ORDER = ["open", "deepen", "heart", "secret"];
+
+    const BOOK_NOTE = `
+      <div class="book">
+        <div class="bh"><span>家庭聯絡簿</span><span>11 月 28 日（四）</span></div>
+        <div>今日作業：英文習作 p.32–35、數學講義第四回</div>
+        <div class="note">老師您好：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。謝謝。</div>
+        <div class="sign">家長簽名：林○○（母）</div>
+      </div>`;
+
+    const DISCLOSURE = `
+      <div class="quote">
+        <p class="say">「其實……我一直很想去上一個週末的插畫課。從國中就想了。」</p>
+        <p class="say">「那堂課要繳學費。我偷偷存了半年的零用錢，還是不夠。」</p>
+        <p class="say">「我不敢跟爸媽說。上次只是提了一下，媽媽就說畫畫不能當飯吃，叫我把時間拿去補習。」</p>
+        <p class="say">「後來我就把畫具都收進衣櫃最裡面……這幾個禮拜，晚上常常睡不著，一直在想，是不是我太任性了。」</p>
+        <p class="narr">她的聲音越來越小。</p>
+        <p class="say">「我不知道還可以跟誰說。」</p>
+      </div>`;
+
+    // ------------------------------------------------------------------
+    // Face: original illustration, 5 moods driven by trust.
+    // ------------------------------------------------------------------
+    function faceSVG(level) {
+      const brows = [
+        "M30 38 L44 42 M70 38 L56 42",     // 0 closed: frown
+        "M30 39 L44 40 M70 39 L56 40",     // 1 guarded
+        "M31 39 L44 39 M69 39 L56 39",     // 2 neutral
+        "M31 38 Q37 35 44 37 M69 38 Q63 35 56 37", // 3 relaxed
+        "M31 37 Q37 33 44 36 M69 37 Q63 33 56 36"  // 4 trusting
+      ][level];
+      const eyes = level === 0
+        ? `<path d="M33 50 Q38 52 43 50 M57 50 Q62 52 67 50" stroke="#2b1d16" stroke-width="2.4" fill="none" stroke-linecap="round"/>`
+        : `<ellipse cx="38" cy="50" rx="3.2" ry="${level === 1 ? 2.6 : 3.8}" fill="#2b1d16"/><ellipse cx="62" cy="50" rx="3.2" ry="${level === 1 ? 2.6 : 3.8}" fill="#2b1d16"/>`;
+      const mouth = [
+        "M42 70 Q50 64 58 70",
+        "M43 68 Q50 66 57 68",
+        "M43 68 L57 68",
+        "M42 67 Q50 72 58 67",
+        "M40 66 Q50 76 60 66"
+      ][level];
+      const blush = level >= 3 ? `<ellipse cx="31" cy="60" rx="5" ry="3" fill="#f2a5a0" opacity="0.6"/><ellipse cx="69" cy="60" rx="5" ry="3" fill="#f2a5a0" opacity="0.6"/>` : "";
+      const tear = level === 0 ? `<path d="M66 54 q2 5 0 7 q-2 -2 0 -7z" fill="#8cc6ff"/>` : "";
+      return `<svg viewBox="0 0 100 100" aria-label="小晴的表情">
+        <path d="M18 52 Q16 18 50 14 Q84 18 82 52 L84 84 L16 84 Z" fill="#2b1f1a"/>
+        <ellipse cx="50" cy="54" rx="29" ry="31" fill="#f5cfb0"/>
+        <path d="M21 46 Q24 22 50 20 Q76 22 79 46 Q66 34 50 36 Q34 34 21 46 Z" fill="#2b1f1a"/>
+        <path d="${brows}" stroke="#2b1d16" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        ${eyes}${blush}${tear}
+        <path d="${mouth}" stroke="#8a3b32" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+    const moodLevel = t => t < 15 ? 0 : t < 30 ? 1 : t < 60 ? 2 : t < 85 ? 3 : 4;
+
+    // ------------------------------------------------------------------
+    // Game state
+    // ------------------------------------------------------------------
+    const root = document.getElementById("root");
+    let trust, timeLeft, timer, running, stageIdx, roundIdx, passedGates, history;
+
+    function resetGame() {
+      trust = START_TRUST; timeLeft = TOTAL_SECONDS; running = false;
+      stageIdx = 0; roundIdx = 0; passedGates = new Set(); history = [];
+      clearInterval(timer);
+      timer = setInterval(tick, 250);
+    }
+
+    function tick() {
+      if (!running) return;
+      timeLeft = Math.max(0, timeLeft - 0.25);
+      drawClock();
+      if (timeLeft <= 0) { running = false; timeUp(); }
+    }
+
+    function drawClock() {
+      const s = Math.ceil(timeLeft);
+      document.getElementById("time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      const c = document.getElementById("clock");
+      c.classList.toggle("paused", !running);
+      c.classList.toggle("low", running && s <= 20);
+    }
+
+    function buildBar() {
+      const bar = document.getElementById("bar");
+      bar.querySelectorAll(".tick").forEach(t => t.remove());
+      GATES.forEach(g => {
+        const t = document.createElement("div");
+        t.className = "tick" + (passedGates.has(g.at) ? " passed" : "");
+        t.style.left = g.at + "%";
+        t.innerHTML = `<span>${g.at}｜${g.label}</span>`;
+        bar.appendChild(t);
+      });
+    }
+
+    function drawTrust(delta) {
+      document.getElementById("fill").style.width = trust + "%";
+      document.getElementById("tv").textContent = trust;
+      document.getElementById("face").innerHTML = faceSVG(moodLevel(trust));
+      buildBar();
+      const d = document.getElementById("delta");
+      if (delta !== undefined) {
+        d.textContent = (delta > 0 ? "+" : "") + delta;
+        d.style.color = delta > 0 ? "var(--good)" : delta < 0 ? "var(--bad)" : "var(--muted)";
+        d.classList.add("show");
+        setTimeout(() => d.classList.remove("show"), 1800);
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Screens
+    // ------------------------------------------------------------------
+    function intro() {
+      document.getElementById("hud").hidden = true;
+      const s = PK.load();
+      const aDone = s.stage === "found" || (s.lesson && s.lesson.done);
+      root.innerHTML = `
+        <div class="passage">
+          <p class="result-bad" style="font-size:1.1em">⏰ 再 2 分鐘就要上課囉！</p>
+          ${aDone ? `<p class="narr">剛剛處理小宇的事，已經花掉大半節下課了。</p>` : ""}
+          <p class="narr">你注意到小晴站在講台旁，手裡緊緊抱著聯絡簿。</p>
+          <p>接下來，每一次回話前，請把三種說法依照「<strong>你覺得小晴的信任度會提升多少</strong>」排序。你排在第一名的那句，就是你真正說出口的話。</p>
+          <p class="narr">留意上方小晴的表情與信任度：信任度要達到門檻，她才會願意開口、交出聯絡簿，說出真正的心事。</p>
+          <div class="choices"><button class="link" id="go">開始（倒數計時）</button></div>
+        </div>`;
+      document.getElementById("go").onclick = () => { resetGame(); document.getElementById("hud").hidden = false; drawTrust(); drawClock(); nextRound(); };
+    }
+
+    function currentRound() {
+      const st = STAGES[ORDER[stageIdx]];
+      return st.rounds[Math.min(roundIdx, st.rounds.length - 1)];
+    }
+
+    function nextRound() {
+      const r = currentRound();
+      const order = [...r.options.keys()].sort(() => Math.random() - 0.5); // shuffle display order
+      const ranked = [];
+      root.innerHTML = `
+        <div class="passage">
+          ${r.scene}
+          <p><strong>${r.ask}</strong></p>
+          <p class="rank-help">依序點選：先點你認為<strong>最能提升信任度</strong>的，再點第二、第三。</p>
+          <div id="opts">${order.map(i => `
+            <button class="ropt" data-i="${i}"><span class="badge"></span><span>${r.options[i].text}</span></button>`).join("")}
+          </div>
+          <div class="row-btns">
+            <button class="primary" id="send" disabled>送出排序</button>
+            <button class="ghost" id="redo">重排</button>
+          </div>
+        </div>`;
+      running = true; drawClock();
+      const paint = () => {
+        root.querySelectorAll(".ropt").forEach(b => {
+          const k = ranked.indexOf(+b.dataset.i);
+          b.classList.toggle("ranked", k >= 0);
+          b.querySelector(".badge").textContent = k >= 0 ? "①②③"[k] : "";
+        });
+        document.getElementById("send").disabled = ranked.length !== r.options.length;
+      };
+      root.querySelectorAll(".ropt").forEach(b => b.onclick = () => {
+        const i = +b.dataset.i;
+        if (ranked.includes(i)) ranked.splice(ranked.indexOf(i)); // unrank this one and everything after it
+        else ranked.push(i);
+        paint();
+      });
+      document.getElementById("redo").onclick = () => { ranked.length = 0; paint(); };
+      document.getElementById("send").onclick = () => submit(r, ranked.slice());
+    }
+
+    function submit(r, ranked) {
+      running = false; drawClock();
+      const correct = [...r.options.keys()].sort((a, b) => r.options[b].d - r.options[a].d);
+      const said = ranked[0];
+      const exact = ranked.every((v, k) => v === correct[k]);
+      const bonus = exact ? 5 : (said === correct[0] ? 2 : 0);
+      const delta = r.options[said].d + bonus;
+      const before = trust;
+      trust = Math.max(0, Math.min(100, trust + delta));
+      history.push({ stage: ORDER[stageIdx], said, exact, delta });
+      PK.update(s => { s.studentB = s.studentB || {}; s.studentB.rounds = (s.studentB.rounds || 0) + 1; if (exact) s.studentB.exact = (s.studentB.exact || 0) + 1; });
+      PK.log("b-rank", { stage: ORDER[stageIdx], ranked, exact, delta });
+
+      const newly = GATES.filter(g => before < g.at && trust >= g.at);
+      newly.forEach(g => passedGates.add(g.at));
+      drawTrust(trust - before);
+
+      const eff = d => d > 0 ? `<span class="eff up">信任 +${d}</span>` : d < 0 ? `<span class="eff down">信任 ${d}</span>` : `<span class="eff flat">信任 ±0</span>`;
+      root.innerHTML = `
+        <div class="passage">
+          <p>你說出口的是：</p>
+          <p class="say">${r.options[said].text}</p>
+          <p class="${delta > 0 ? "result-good" : "result-bad"}">${delta > 0 ? "小晴的表情放鬆了一些。" : delta < 0 ? "小晴的表情變得更僵硬了。" : "小晴沒有什麼反應。"}
+            ${bonus ? `<span class="narr">（排序${exact ? "完全正確" : "第一名正確"}，額外 +${bonus}）</span>` : ""}</p>
+          <p style="margin-top:1.2em"><strong>依信任度由高到低，正確的排序是：</strong></p>
+          ${correct.map((i, k) => `
+            <div class="fb-item ${i === said ? "said" : ""}">
+              <div class="head"><span>${"①②③"[k]} ${r.options[i].text}</span>${eff(r.options[i].d)}</div>
+              <div class="why">${r.options[i].why}</div>
+              <div class="yours">你排在第 ${ranked.indexOf(i) + 1} 名</div>
+            </div>`).join("")}
+          <p class="note">（閱讀時倒數暫停）</p>
+          <div class="choices"><button class="link" id="next">繼續</button></div>
+        </div>`;
+      document.getElementById("next").onclick = () => advance(r);
+    }
+
+    function advance(r) {
+      const key = ORDER[stageIdx];
+      if (key === "secret") return secretEnding(r);
+      const gate = STAGES[key].gate;
+      if (trust < gate) { roundIdx++; return nextRound(); }
+      // gate passed → story beat
+      if (key === "open") return beat(`<p class="narr">小晴遲疑了一下，終於願意多說一點了。</p>`, "deepen");
+      if (key === "deepen") return beat(`
+        <p class="narr">小晴猶豫了好一會兒，把聯絡簿遞給你。</p>
+        <p class="narr">你翻開今天那一頁，家長簽名欄旁邊，是一段紅筆寫的話：</p>${BOOK_NOTE}`, "heart");
+      if (key === "heart") return beat(`<p class="narr">小晴深吸了一口氣。</p>${DISCLOSURE}`, "secret");
+    }
+
+    function beat(html, nextKey) {
+      running = false; drawClock();
+      root.innerHTML = `<div class="passage">${html}<div class="choices"><button class="link" id="next">繼續</button></div></div>`;
+      document.getElementById("next").onclick = () => { stageIdx = ORDER.indexOf(nextKey); roundIdx = 0; nextRound(); };
+    }
+
+    function secretEnding(r) {
+      const last = history[history.length - 1];
+      const best = r.options[last.said].best;
+      PK.update(s => { s.studentB = s.studentB || {}; s.studentB.secretTries = (s.studentB.secretTries || 0) + 1; if (best) { s.studentB.done = true; s.studentB.trust = trust; s.studentB.timeLeft = Math.round(timeLeft); } });
+      if (!best) {
+        const consequence = r.options[last.said].d > 0
+          ? `<p class="narr">你答應了保密。可是幾天後，小晴越來越常在課堂上發呆……你發現自己被這個承諾困住了：想幫她，卻不能和家長溝通。</p>`
+          : `<p class="narr">小晴愣住了，接著把頭別開。「……算了。」剛剛好不容易建立的信任，一下子不見了。</p>`;
+        root.innerHTML = `
+          <div class="passage">
+            ${consequence}
+            <p class="narr">想一想：怎麼做，才能同時守住她的信任，又不放棄和家長溝通？</p>
+            <p class="hint">再選一次看看。</p>
+            <div class="choices"><button class="link" id="again">重新回應</button></div>
+          </div>`;
+        document.getElementById("again").onclick = () => { nextRound(); };
+        return;
+      }
+      clearInterval(timer); running = false; drawClock();
+      root.innerHTML = `
+        <div class="passage">
+          <p class="say">「……好。可是老師，我媽很兇喔。」</p>
+          <p class="narr">小晴回到座位時，上課鐘剛好響起。</p>
+          <p class="result-good">✓ 你贏得了小晴的信任（信任度 ${trust}，剩下 ${Math.round(timeLeft)} 秒）</p>
+          <p>放學後，你拿起手機，打開和小晴媽媽的 LINE 對話框……</p>
+          <div class="choices">${PARENTS_URL
+            ? `<button class="link" onclick="location.href='${PARENTS_URL}'">前往家長展間 →</button>`
+            : `<span class="note">前往家長展間（建置中）</span>`}</div>
+        </div>`;
+    }
+
+    function timeUp() {
+      PK.update(s => { s.studentB = s.studentB || {}; s.studentB.timeouts = (s.studentB.timeouts || 0) + 1; });
+      PK.log("b-timeout", { trust });
+      root.innerHTML = `
+        <div class="passage">
+          <p class="result-bad">噹——上課鐘響了。</p>
+          <p class="narr">小晴說了聲「我等一下再交」，抱著聯絡簿回到座位。</p>
+          <p class="narr">說錯話不只會讓信任下降，也會用掉寶貴的時間。</p>
+          <p class="hint">再試一次看看。</p>
+          <div class="choices"><button class="link" id="again">重新開始</button></div>
+        </div>`;
+      document.getElementById("again").onclick = intro;
+    }
+
+    intro();
+  </script>
+</body>
+</html>

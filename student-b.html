@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>學生 B｜小晴</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Iansui&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
   <style>
     main { padding-top: 20px; }
     .hud { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 0 12px; border-bottom: 1px solid #262626; margin-bottom: 18px; }
@@ -53,8 +56,16 @@
     .book { background: #fffdf4; color: #333; border-radius: 6px; padding: 16px 18px 18px; margin: 1em 0; box-shadow: 0 4px 18px rgba(0,0,0,0.4);
             background-image: repeating-linear-gradient(#fffdf4 0 27px, #d9e3f0 27px 28px); font-size: 0.95em; line-height: 28px; }
     .book .bh { display: flex; justify-content: space-between; font-weight: 700; color: #7a4b16; border-bottom: 2px solid #e2a35a; margin-bottom: 6px; line-height: 2; }
-    .book .note { color: #c0261d; font-family: "DFKai-SB", "BiauKai", "Kaiti TC", serif; font-size: 1.05em; }
-    .book .sign { text-align: right; color: #c0261d; font-family: "DFKai-SB", "BiauKai", "Kaiti TC", serif; }
+    /* Mom's note: handwritten red ballpoint, slightly uneven */
+    .book .note { color: #c4241b; font-family: "Iansui", "LXGW WenKai TC", "DFKai-SB", "BiauKai", serif; font-size: 1.22em;
+                  line-height: 28px; letter-spacing: 0.04em; transform: rotate(-1.2deg); transform-origin: left top;
+                  margin: 6px 0 4px 4px; text-shadow: 0 0 0.4px rgba(196,36,27,0.6); }
+    .book .note span { display: inline-block; }
+    .book .note .w1 { transform: rotate(0.8deg) translateY(1px); }
+    .book .note .w2 { transform: rotate(-0.6deg) translateY(-1px); }
+    .book .sign { text-align: right; color: #c4241b; font-family: "Iansui", "LXGW WenKai TC", "DFKai-SB", serif; font-size: 1.2em;
+                  transform: rotate(-2deg); margin-top: 6px; }
+    .book .hw { font-family: "Iansui", "LXGW WenKai TC", serif; color: #2f3e8a; }
     .quote p { margin: 0 0 0.7em; }
   </style>
 </head>
@@ -179,8 +190,8 @@
     const BOOK_NOTE = `
       <div class="book">
         <div class="bh"><span>家庭聯絡簿</span><span>11 月 28 日（四）</span></div>
-        <div>今日作業：英文習作 p.32–35、數學講義第四回</div>
-        <div class="note">老師您好：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。謝謝。</div>
+        <div>今日作業：<span class="hw">英文習作 p.32–35、數學講義第四回</span></div>
+        <div class="note"><span class="w1">老師您好：</span>晴晴這次段考<span class="w2">又退步了</span>，請老師在學校多督促她把心思放在課業上。<span class="w1">她說想去上什麼週末的畫畫課，</span>我們<span class="w2">不會同意</span>，也請老師不要鼓勵她。謝謝。</div>
         <div class="sign">家長簽名：林○○（母）</div>
       </div>`;
 

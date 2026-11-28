@@ -53,19 +53,19 @@
     .fb-item .yours { color: var(--muted); font-size: 0.8em; }
     .said { border-color: var(--warn); }
 
-    .book { background: #fffdf4; color: #333; border-radius: 6px; padding: 16px 18px 18px; margin: 1em 0; box-shadow: 0 4px 18px rgba(0,0,0,0.4);
-            background-image: repeating-linear-gradient(#fffdf4 0 27px, #d9e3f0 27px 28px); font-size: 0.95em; line-height: 28px; }
-    .book .bh { display: flex; justify-content: space-between; font-weight: 700; color: #7a4b16; border-bottom: 2px solid #e2a35a; margin-bottom: 6px; line-height: 2; }
-    /* Mom's note: handwritten red ballpoint, slightly uneven */
-    .book .note { color: #c4241b; font-family: "Iansui", "LXGW WenKai TC", "DFKai-SB", "BiauKai", serif; font-size: 1.22em;
-                  line-height: 28px; letter-spacing: 0.04em; transform: rotate(-1.2deg); transform-origin: left top;
-                  margin: 6px 0 4px 4px; text-shadow: 0 0 0.4px rgba(196,36,27,0.6); }
-    .book .note span { display: inline-block; }
-    .book .note .w1 { transform: rotate(0.8deg) translateY(1px); }
-    .book .note .w2 { transform: rotate(-0.6deg) translateY(-1px); }
-    .book .sign { text-align: right; color: #c4241b; font-family: "Iansui", "LXGW WenKai TC", "DFKai-SB", serif; font-size: 1.2em;
-                  transform: rotate(-2deg); margin-top: 6px; }
-    .book .hw { font-family: "Iansui", "LXGW WenKai TC", serif; color: #2f3e8a; }
+    /* Ruled paper: every row is exactly 32px; all text uses the same line-height so it sits on the lines. */
+    .book { --row: 32px; background: #fffdf4; color: #333; border-radius: 6px; padding: 0 20px; margin: 1em 0;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.4); font-size: 0.95em; line-height: var(--row);
+            background-image: repeating-linear-gradient(#fffdf4 0 calc(var(--row) - 1px), #c9d6ea calc(var(--row) - 1px) var(--row)); }
+    .book > div { line-height: var(--row); }
+    .book .bh { display: flex; justify-content: space-between; font-weight: 700; color: #7a4b16; height: var(--row); }
+    /* Mom's note: red ballpoint handwriting, upright and on the lines */
+    .book .note, .book .sign, .book .hw { font-family: "Iansui", "LXGW WenKai TC", "DFKai-SB", "BiauKai", serif; }
+    .book .note { color: #c4241b; font-size: 1.28em; letter-spacing: 0.05em; padding-top: 4px; margin-top: -4px; }
+    .book .sign { color: #c4241b; font-size: 1.28em; text-align: right; padding-top: 4px; margin-top: -4px; }
+    .book .sign .lbl { font-family: "Microsoft JhengHei", sans-serif; font-size: 0.72em; color: #555; letter-spacing: 0; }
+    .book .hw { color: #2f3e8a; font-size: 1.15em; }
+    .book .pad { height: var(--row); }
     .quote p { margin: 0 0 0.7em; }
   </style>
 </head>
@@ -191,8 +191,9 @@
       <div class="book">
         <div class="bh"><span>家庭聯絡簿</span><span>11 月 28 日（四）</span></div>
         <div>今日作業：<span class="hw">英文習作 p.32–35、數學講義第四回</span></div>
-        <div class="note"><span class="w1">老師您好：</span>晴晴這次段考<span class="w2">又退步了</span>，請老師在學校多督促她把心思放在課業上。<span class="w1">她說想去上什麼週末的畫畫課，</span>我們<span class="w2">不會同意</span>，也請老師不要鼓勵她。謝謝。</div>
-        <div class="sign">家長簽名：林○○（母）</div>
+        <div class="note">老師您好：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。謝謝。</div>
+        <div class="sign"><span class="lbl">家長簽名：</span>管珍妍</div>
+        <div class="pad"></div>
       </div>`;
 
     const DISCLOSURE = `

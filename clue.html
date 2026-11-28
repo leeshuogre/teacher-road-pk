@@ -33,6 +33,16 @@
                 <p class="narr">看來傳統的英文課，真的很難讓他提起興趣。</p>`,
         why: `這說明了他「不想上英文課」，卻沒說明他「想做什麼」。畫畫比較像是聽不懂時打發時間的方式，是逃避的訊號，不一定是他真正投入的興趣。`
       },
+      // Near miss: points toward Pokémon, but the phone is on the empty desk
+      // next to him, so it proves nothing about Xiaoyu himself.
+      phone_go: {
+        img: "img/phone_go.png",
+        nearMiss: true,
+        found: `<p class="narr">小宇右邊那張空桌上，放著一支沒鎖的手機。螢幕停在抓寶遊戲的畫面（像 Pokémon GO 那樣），一隻小怪獸正站在綠色的圈圈裡。</p>`,
+        why: `<p class="narr">不過，這張桌子不是小宇的，手機也<strong>不一定是他的</strong>。它沒辦法證明「小宇」喜歡什麼。</p>
+              <p class="narr">倒是可以看出一件事：寶可夢是這個年紀的學生普遍熱衷的話題。</p>
+              <p>方向也許是對的，再找找看，有沒有<strong>真正屬於小宇</strong>的東西？</p>`
+      },
       phone: {
         img: "img/phone.png",
         found: `<p class="narr">抽屜裡的手機螢幕亮著，停在一則沒點開的英文通知。</p>`,
@@ -70,7 +80,20 @@
       }
 
       if (id === QUESTION.correct) return success(s);
+      if (item.nearMiss) return nearMiss(s);
       return wrong(s);
+    }
+
+    // Not counted as a wrong click and does not force a new choice.
+    function nearMiss(s) {
+      PK.log("nearMiss", { item: id });
+      root.innerHTML = `
+        <div class="passage">
+          ${imgTag()}
+          ${item.found}
+          ${item.why}
+          <p class="hint">關掉這個視窗，繼續在小宇的座位旁找找看。</p>
+        </div>`;
     }
 
     function success(s) {

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教室佈告欄</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #6b4426; }
+    body { display: flex; align-items: center; justify-content: center;
+           font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
+    .paper { background: #fff; width: min(92vw, 1000px); padding: 6vh 5vw 7vh; box-sizing: border-box;
+             box-shadow: 0 10px 40px rgba(0,0,0,0.45); position: relative; text-align: center; }
+    .pin { position: absolute; top: 14px; width: 18px; height: 18px; border-radius: 50%; background: #c0261d;
+           box-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+    .pin.l { left: 18px; } .pin.r { right: 18px; }
+    h1 { color: #b3201a; font-size: clamp(28px, 6vw, 60px); margin: 0 0 0.4em; padding-bottom: 0.35em; border-bottom: 5px solid #c0261d; }
+    p { color: #1e2430; font-weight: 700; font-size: clamp(24px, 5vw, 50px); line-height: 1.6; margin: 0.25em 0; }
+  </style>
+</head>
+<body>
+  <div class="paper">
+    <span class="pin l"></span><span class="pin r"></span>
+    <h1>再 10 分鐘就要打上課鐘了！</h1>
+    <p>觀察一下教室：</p>
+    <p>有哪些同學，<br>看起來和平常不太一樣？</p>
+  </div>
+</body>
+</html>

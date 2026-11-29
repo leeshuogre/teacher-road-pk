@@ -159,12 +159,12 @@ function playSchoolBell() {
 
 // Question card shared by the dialogue page and the clue pages.
 const QUESTION = {
-  prompt: "剛剛小宇說的話裡，哪一句最有機會變成英文教案的切入點？",
+  prompt: "跟小宇講完話，你靈機一動，覺得他剛說的一句話可以是英文教材設計的切入點。你覺得是哪一句呢？",
   seconds: 20,
   options: [
     { id: "basketball", tag: "A", text: "「我爸叫我去練籃球，每天都要練，很累。」" },
     { id: "drawing",    tag: "B", text: "「上課都在畫畫啦，反正聽不懂。」" },
-    { id: "pokeball",   tag: "C", text: "「……不過昨天終於抓到那隻了。」" },
+    { id: "pokeball",   tag: "C", text: "「……抓到了啦，昨天睡前才抓到的。」" },
     { id: "phone",      tag: "D", text: "「看到英文我都直接跳過，反正看不懂。」" }
   ],
   correct: "pokeball"

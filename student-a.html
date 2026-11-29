@@ -56,14 +56,19 @@
       },
       phone: {
         html: `<p class="say">「英文喔……看到英文我都直接跳過，反正看不懂。」</p>
-               <p class="narr">他瞄了一眼隔壁空桌上那支亮著的手機。</p>
-               <p class="narr">接著低頭看了看掛在桌邊的書包，嘴角動了一下，自言自語：</p>
-               <p class="whisper">「……不過昨天終於抓到那隻了。」</p>`,
-        choices: [{ label: "「嗯？你說什麼？」", to: "nothing" }]
+               <p class="narr">這時，坐在小宇右邊的阿哲從福利社回來，把手機往自己桌上一丟，轉頭就問：</p>
+               <p class="say">阿哲：「欸小宇，昨天那隻你最後有抓到嗎？」</p>`,
+        choices: [{ label: "（看看小宇怎麼回答）", to: "caught" }]
+      },
+      caught: {
+        html: `<p class="narr">小宇原本垂著的頭一下子抬了起來，手不自覺地摸了摸書包上的吊飾。</p>
+               <p class="say">「……抓到了啦，昨天睡前才抓到的。」</p>
+               <p class="narr">說完，他瞄了你一眼，好像怕被老師聽到似的，又縮了回去。</p>`,
+        choices: [{ label: "「抓到什麼？」", to: "nothing" }]
       },
       nothing: {
         html: `<p class="say">「沒事啦。」</p>
-               <p class="narr">小宇又把臉埋回手臂裡。</p>
+               <p class="narr">小宇又把臉埋回手臂裡。阿哲說要去裝水，手機就這樣留在桌上。</p>
                <p class="narr">你站起身，腦中還在轉著剛剛的對話……</p>`,
         choices: [{ label: "開始思考", action: "question" }]
       }

@@ -17,8 +17,8 @@
         img: "img/pokeball.png",
         glance: `<p class="narr">書包拉鍊上掛著一顆紅白相間的球形吊飾。</p>`,
         found: `<p class="narr">書包拉鍊上掛著一顆紅白相間的寶貝球吊飾，邊緣已經磨得有點舊了。</p>
-                <p class="narr">你想起他自言自語的那句話：</p>
-                <p class="whisper">「……不過昨天終於抓到那隻了。」</p>
+                <p class="narr">你想起他剛剛回答阿哲的那句話：</p>
+                <p class="whisper">「……抓到了啦，昨天睡前才抓到的。」</p>
                 <p>他在玩<strong>寶可夢</strong>。而寶可夢的招式、圖鑑、道具說明，幾乎全都是英文。</p>`
       },
       basketball: {
@@ -38,8 +38,8 @@
       phone_go: {
         img: "img/phone_go.png",
         nearMiss: true,
-        found: `<p class="narr">小宇右邊那張空桌上，放著一支沒鎖的手機。螢幕停在抓寶遊戲的畫面（像 Pokémon GO 那樣），一隻小怪獸正站在綠色的圈圈裡。</p>`,
-        why: `<p class="narr">不過，這張桌子不是小宇的，手機也<strong>不一定是他的</strong>。它沒辦法證明「小宇」喜歡什麼。</p>
+        found: `<p class="narr">阿哲桌上那支手機還亮著，沒有上鎖。螢幕停在抓寶遊戲的畫面（像 Pokémon GO 那樣），一隻小怪獸正站在綠色的圈圈裡。</p>`,
+        why: `<p class="narr">不過，這是阿哲的手機，<strong>不是小宇的</strong>。它沒辦法證明「小宇」喜歡什麼。</p>
               <p class="narr">倒是可以看出一件事：寶可夢是這個年紀的學生普遍熱衷的話題。</p>
               <p>方向也許是對的，再找找看，有沒有<strong>真正屬於小宇</strong>的東西？</p>`
       },
@@ -140,8 +140,9 @@
       const st = PK.update(x => x.wrongClicks++);
       PK.log("wrong", { item: id });
       const hint = st.wrongClicks >= 2
-        ? `<p class="hint">提示：回想一下，他哪一句話的語氣，跟其他幾句不一樣？</p>`
+        ? `<p class="hint">提示：回想一下，阿哲問他問題的時候，小宇的反應跟其他時候有什麼不一樣？他的手碰了什麼？</p>`
         : "";
+      // No new choice here: the visitor just keeps looking around Xiaoyu's seat.
       root.innerHTML = `
         <div class="passage">
           ${imgTag()}
@@ -149,35 +150,8 @@
           <p class="result-bad">這好像不是你要找的線索。</p>
           <p class="narr">${item.why}</p>
           ${hint}
-          <div class="choices"><button class="link" id="rethink">重新判斷</button></div>
+          <p class="hint">關掉這個視窗，在小宇的座位附近再找找看別的物件。</p>
         </div>`;
-      document.getElementById("rethink").onclick = ask;
-    }
-
-    function ask() {
-      renderQuestion(root, {
-        onChoose: choice => {
-          PK.update(x => { x.choice = choice; });
-          PK.log("choose", { id: choice, where: "clue:" + id });
-          root.innerHTML = `
-            <div class="passage">
-              <p>你的新判斷：</p>
-              <p class="say">${optionText(choice)}</p>
-              <p>關掉這個視窗，在小宇的座位旁<strong>再找找看</strong>能證明它的線索。</p>
-            </div>`;
-        },
-        onTimeout: () => {
-          PK.update(x => x.timeouts++);
-          PK.log("timeout", { where: "clue:" + id });
-          root.innerHTML = `
-            <div class="passage">
-              <p class="result-bad">時間到。</p>
-              <p class="narr">課堂不會停下來等你。</p>
-              <div class="choices"><button class="link" id="again">再想一次</button></div>
-            </div>`;
-          document.getElementById("again").onclick = ask;
-        }
-      });
     }
 
     render();

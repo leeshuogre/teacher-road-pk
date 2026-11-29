@@ -15,7 +15,7 @@
     .face { width: 74px; height: 74px; flex: none; }
     .face svg { width: 100%; height: 100%; }
     .meter { flex: 1; }
-    .meter-top { display: flex; justify-content: space-between; font-size: 0.82em; color: var(--muted); margin-bottom: 4px; }
+    .meter-top { display: flex; font-size: 0.82em; color: var(--muted); margin-bottom: 4px; }
     .meter-top b { color: var(--text); font-weight: 600; }
     .bar { position: relative; height: 14px; background: #2a2a2a; border-radius: 7px; overflow: visible; }
     .fill { height: 100%; border-radius: 7px; width: 0; background: linear-gradient(90deg, #6b8cff, #5fd38d); transition: width 0.9s ease; }
@@ -78,14 +78,14 @@
       <div class="hud-row">
         <div class="face" id="face"></div>
         <div class="meter">
-          <div class="meter-top"><span>小晴的信任度</span><b id="tv">0</b></div>
+          <div class="meter-top"><span>小晴的信任度：<b id="tv">0</b> / 100</span></div>
           <div class="bar" id="bar">
             <div class="fill" id="fill"></div>
             <span class="delta" id="delta"></span>
           </div>
           <div class="spacer"></div>
         </div>
-        <div class="clock" id="clock"><div class="t" id="time">2:00</div><div class="l">距離上課</div></div>
+        <div class="clock" id="clock"><div class="t" id="time">2:00</div><div class="l" id="clock-label">距離上課</div></div>
       </div>
     </div>
     <div id="root"></div>
@@ -312,6 +312,8 @@
           <p class="narr">留意上方小晴的表情與信任度：信任度要達到門檻，她才會願意開口、交出聯絡簿，說出真正的心事。</p>
           <div class="choices"><button class="link" id="go">開始（倒數計時）</button></div>
         </div>`;
+      // The countdown means "until the bell" only if Xiaoyu came first; otherwise it is how long Xiaoqing will stay.
+      document.getElementById("clock-label").textContent = aFirst ? "距離上課" : "她回座位前";
       document.getElementById("go").onclick = () => { resetGame(); document.getElementById("hud").hidden = false; drawTrust(); drawClock(); nextRound(); };
     }
 

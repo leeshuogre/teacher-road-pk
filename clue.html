@@ -18,8 +18,9 @@
         glance: `<p class="narr">書包拉鍊上掛著一顆紅白相間的球形吊飾。</p>`,
         found: `<p class="narr">書包拉鍊上掛著一顆紅白相間的寶貝球吊飾，邊緣已經磨得有點舊了。</p>
                 <p class="narr">你想起他剛剛回答阿哲的那句話：</p>
-                <p class="whisper">「……抓到了啦，昨天睡前才抓到的。」</p>
-                <p>他在玩<strong>寶可夢</strong>。而寶可夢的招式、圖鑑、道具說明，幾乎全都是英文。</p>`
+                <p class="whisper">「……五間啦。昨天睡前又打下一間。」</p>
+                <p>看到這個吊飾，你更加確定：<strong>寶可夢</strong>真的是小宇有興趣的東西——不是隨口說說，而是會掛在書包上、天天帶著的那種喜歡。</p>
+                <p>而寶可夢的招式、圖鑑、道具說明，幾乎全都是英文。</p>`
       },
       basketball: {
         img: "img/basketball.png",
@@ -140,7 +141,7 @@
       const st = PK.update(x => x.wrongClicks++);
       PK.log("wrong", { item: id });
       const hint = st.wrongClicks >= 2
-        ? `<p class="hint">提示：回想一下，阿哲問他問題的時候，小宇的反應跟其他時候有什麼不一樣？他的手碰了什麼？</p>`
+        ? `<p class="hint">提示：回想一下，阿哲問他問題的時候，小宇的反應跟其他時候有什麼不一樣？一個人真正喜歡的東西，常常會帶在身邊。</p>`
         : "";
       // No new choice here: the visitor just keeps looking around Xiaoyu's seat.
       root.innerHTML = `

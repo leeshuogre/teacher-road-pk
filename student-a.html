@@ -107,7 +107,8 @@
           PK.update(s => {
             s.choice = id;
             if (!s.firstChoice) s.firstChoice = id;
-            if (s.stage !== "found") s.stage = "chose";
+            s.questionTries = (s.questionTries || 0) + 1;
+            if (id === QUESTION.correct && s.stage !== "found") s.stage = "chose";
           });
           PK.log("choose", { id, where: "dialogue" });
           afterChoice(id);
@@ -127,25 +128,38 @@
       });
     }
 
+    // Feedback on the chosen line. A weak choice explains why and asks again;
+    // the right one explains why, then sends the visitor to find evidence.
     function afterChoice(id) {
       const s = PK.load();
+      const opt = QUESTION.options.find(o => o.id === id);
+      const right = id === QUESTION.correct;
       const done = s.stage === "found";
       root.innerHTML = `
         <div class="passage">
-          <p>你的判斷：</p>
-          <p class="say">${optionText(id)}</p>
-          ${done
-            ? `<p class="result-good">你已經在小宇的座位旁找到關鍵線索了。</p>`
-            : `<p class="narr">不過，光憑一句話還不夠。</p>
-               <p>關掉這個視窗，走到<strong>小宇的座位旁</strong>，找找看有沒有能證明你判斷的線索。</p>`}
-          <div class="choices"><button class="link" id="replay">重新聽一次對話</button></div>
+          <p>你選的是：</p>
+          <p class="say">${opt.text}</p>
+          ${right
+            ? `<p class="result-good">✓ 這是個很好的切入點。</p>`
+            : `<p class="result-bad">這句話不太適合當切入點。</p>`}
+          <p class="narr">${opt.fb}</p>
+          ${right
+            ? (done
+                ? `<p class="result-good">你也已經在小宇的座位旁找到證據了。</p>`
+                : `<p>不過，這還只是你的推測。關掉這個視窗，到<strong>小宇的座位附近</strong>找找看，有沒有<strong>屬於他的東西</strong>能證明這一點。</p>`)
+            : `<p class="hint">再選一次看看。</p>`}
+          <div class="choices">
+            ${right ? "" : `<button class="link" id="retry">重新選擇</button>`}
+            <button class="link" id="replay">重新聽一次對話</button>
+          </div>
         </div>`;
+      if (!right) document.getElementById("retry").onclick = askQuestion;
       document.getElementById("replay").onclick = () => { history.length = 0; show("start"); };
     }
 
-    // Returning visitors who already chose land on their status, not the start.
+    // Returning visitors who already chose the right line land on their status, not the start.
     const s = PK.load();
-    if (s.stage === "chose" || s.stage === "found") afterChoice(s.choice);
+    if (s.stage === "chose" || s.stage === "found") afterChoice(QUESTION.correct);
     else show("start");
   </script>
 </body>

@@ -104,12 +104,12 @@
         bellDue = STORY.complete("a");
       }
       s = PK.load();
-      const changed = s.firstChoice && s.firstChoice !== QUESTION.correct;
+      const changed = s.choice && s.choice !== QUESTION.correct;   // found the evidence before settling on the right line
       const head = `
           ${imgTag()}
           ${item.found}
           <p class="result-good">✓ 你找到教案設計的切入點了！</p>
-          ${changed ? `<p class="narr">你一開始選的是 ${optionText(s.firstChoice)}，但這個吊飾讓你重新理解了他。</p>` : ""}
+          ${changed ? `<p class="narr">你原本選的是 ${optionText(s.choice)}，但這個吊飾讓你重新理解了他。</p>` : ""}
           <p class="narr">學生真正投入的事物，就是讓學習產生「關聯性」的入口。</p>`;
 
       // Xiaoqing already handled: this is the second student, so the bell rings now.

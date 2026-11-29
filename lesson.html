@@ -119,7 +119,7 @@
         <div class="passage">
           ${scene}
           <p class="narr">螢幕上是下週要教的單元：<strong>三大從屬子句</strong>。</p>
-          <p>你想起小宇書包上的寶貝球——如果這堂課，能用他每天都在看的英文來上呢？</p>
+          <p>你想起小宇書包上的寶貝球——如果這堂英文課，能從他真正有興趣的寶可夢開始呢？</p>
           <div class="choices"><button class="link" id="go">開始設計教案</button></div>
         </div>`;
       document.getElementById("go").onclick = step1;
@@ -237,7 +237,7 @@
         if (right === SENTENCES.length) {
           document.getElementById("msg").innerHTML =
             `<p class="result-good">三種子句都對上了！</p>
-             <p class="narr">同一份圖鑑，就能涵蓋整個單元——看起來陌生的文法，其實早就藏在學生熟悉的文字裡。</p>`;
+             <p class="narr">同一份圖鑑，就能涵蓋整個單元——把文法放進學生熟悉、喜歡的內容裡，陌生感就少了很多。</p>`;
           ok.textContent = "下一步";
           ok.dataset.done = "1";
           ok.disabled = false;

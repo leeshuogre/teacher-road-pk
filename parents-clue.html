@@ -34,6 +34,7 @@
     //   file    - Xiaoqing's student record in the filing cabinet
     //   gift    - pineapple cakes on a colleague's desk   (not relevant)
     //   board   - December schedule on the whiteboard      (not relevant)
+    //   copier  - jammed copier with a note                (not relevant)
     // Everything is kept in PK state under `pclues`; parents.html unlocks
     // options from it and checkout.html summarises it.
 
@@ -168,7 +169,7 @@
     function file() {
       setClue(c => { c.file = true; });
       root.innerHTML = `<div class="passage">
-        <p class="narr">你拉開座位旁的檔案櫃，抽出小晴的學生資料卡。</p>
+        <p class="narr">你繞到書櫃後面的學生資料櫃，拉開國八善班那一格，抽出小晴的學生資料卡。</p>
         <div class="rec">
           <h3>學生基本資料卡｜國八善班　小晴</h3>
           <dl>
@@ -209,7 +210,17 @@
         ${back}</div>`;
     }
 
-    const PAGES = { art, drawing, file, gift, board };
+    function copier() {
+      setClue(c => { c.copier = true; });
+      root.innerHTML = `<div class="passage">
+        <p class="narr">影印機的面板閃著紅燈：「卡紙」。機器上貼著一張粉紅色便利貼：</p>
+        <p class="whisper">「又卡紙了！！請找總務處（分機 213），不要自己硬拉 🙏」</p>
+        <p class="narr">出紙匣裡還躺著半疊別班的考卷。</p>
+        <p class="narr">……這不是你今晚要處理的事。</p>
+        ${back}</div>`;
+    }
+
+    const PAGES = { art, drawing, file, gift, board, copier };
     (PAGES[item] || (() => { root.innerHTML = `<p class="narr">（這裡沒有什麼特別的。）</p>`; }))();
   </script>
 </body>

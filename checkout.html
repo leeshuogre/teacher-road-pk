@@ -76,7 +76,7 @@
     // What the visitor found in the office before (or while) contacting Mom.
     function prepNote(c) {
       const key = (c.drawing || c.praise ? 1 : 0) + (c.file ? 1 : 0);
-      const other = (c.gift ? 1 : 0) + (c.board ? 1 : 0);
+      const other = (c.gift ? 1 : 0) + (c.board ? 1 : 0) + (c.copier ? 1 : 0);
       const lines = [`你在辦公室找到 <b>${key} / 2</b> 份和小晴有關的資料` +
         (other ? `，另外也看了 ${other} 樣別的東西。辦公室裡不是每樣東西都和這件事有關，篩選資訊也是準備的一部分。` : "。")];
       if (key < 2) lines.push("下次聯絡家長前，可以先想想：還能從哪裡、從誰那裡，多認識這個孩子一點？");

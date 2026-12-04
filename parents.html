@@ -251,24 +251,10 @@
   // ================================================================
   // 0. Opening card
   // ================================================================
+  // The backstory lives on the notice board (parents-notice.html); here only a short reminder.
   function intro() {
-    const s = PK.load();
-    const fromPK = STORY.bDone(s);
-    $("card").innerHTML = fromPK ? `
-      <p class="narr2">最後一節的下課鐘響了。改完最後一疊作業，你回到辦公室。同事們大多下班了，只剩美術科的林老師還在收拾作品。你桌上的檯燈還亮著。</p>
-      <p class="narr2">你想起早上小晴說的話：</p>
-      <p class="say">「……好。可是老師，我媽很兇喔。」</p>
-      <p>你答應過她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
-      <p class="narr2">你坐到電腦前。</p>
-      <button class="btn" id="go">繼續</button>` : `
-      <p>你是<strong>國八善班</strong>的導師，也教英文。</p>
-      <p class="narr2">今天早上，班上的小晴遲遲不肯交聯絡簿。上面是媽媽的留言：</p>
-      <img src="img/contact-note.png" alt="家長留言：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。">
-      <p class="narr2">小晴偷偷告訴你，她很想學畫畫，卻不敢跟爸媽說。你答應她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
-      <p class="narr2">放學後，同事們大多下班了。你回到辦公室，坐到電腦前。</p>
-      <button class="btn" id="go">繼續</button>`;
     $("overlay").hidden = false;
-    $("go").onclick = prep;
+    prep();
   }
 
   // Sticky note on the monitor: what could you find out before contacting a parent?
@@ -277,6 +263,8 @@
     const good = !!(c.drawing || c.praise), home = !!c.file;
     const box = ok => ok ? "☑" : "☐";
     $("card").innerHTML = `
+      <p class="narr2">你坐到電腦前，打開螢幕。還記得你答應小晴的事：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
+      <p class="legend2">（前情寫在辦公室後牆的佈告欄上。）</p>
       <div class="sticky">
         <b>聯絡家長前，先想想：</b>
         <p>${box(good)} 這孩子最近有什麼值得肯定的地方？</p>
@@ -654,7 +642,7 @@
     PK.log("parents_decision", { id: d.id });
     setDock(`${fbBox(d.g, d.fb)}
       <p class="q">你關掉電腦。走廊的燈已經暗了一半。</p>
-      <p class="hint">關掉這個視窗，走到門口的<b>打卡鐘</b>，打卡下班。</p>`);
+      <p class="hint">關掉這個視窗，走到入口旁的<b>打卡鐘</b>，打卡下班。</p>`);
   }
 
   // ================================================================
@@ -666,7 +654,7 @@
     sys("今天", "day");
     row({ me: true, read: true, html: "對。下週三見。" });
     setDock(`<p class="q">今天的訊息你已經處理完了。</p>
-      <p class="hint">關掉這個視窗，走到門口的<b>打卡鐘</b>，打卡下班。</p>
+      <p class="hint">關掉這個視窗，走到入口旁的<b>打卡鐘</b>，打卡下班。</p>
       <div class="btns"><button class="btn ghost" id="redo">重新體驗這一段</button></div>`);
     $("redo").onclick = () => { rec(p => { Object.keys(p).forEach(k => delete p[k]); }); location.reload(); };
   }

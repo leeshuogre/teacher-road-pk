@@ -161,3 +161,4 @@ table.cmp tr.pick { background: #ecfaf1; }
 .bub img.photo { display: block; width: 210px; max-width: 100%; border-radius: 6px; }
 .card .hint { color: #ffcf66; }
 .bub:has(img.photo) { padding: 0; background: none; }
+.card .legend2 { color: #8f98a6; font-size: 14px; margin-top: -0.6em; }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>辦公室佈告欄</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #6b4426; }
+    body { display: flex; flex-direction: column; align-items: center; padding: 4vh 0 5vh; box-sizing: border-box;
+           font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; color: #1e2430; }
+    .paper { background: #fff; width: min(92vw, 820px); padding: 34px 44px 30px; box-sizing: border-box;
+             box-shadow: 0 10px 40px rgba(0,0,0,0.45); position: relative; line-height: 1.8; font-size: 17px; }
+    .pin { position: absolute; top: 14px; width: 16px; height: 16px; border-radius: 50%; background: #c0261d; box-shadow: 0 2px 4px rgba(0,0,0,0.4); }
+    .pin.l { left: 16px; } .pin.r { right: 16px; }
+    h1 { color: #b3201a; font-size: 30px; margin: 0 0 0.3em; padding-bottom: 0.3em; border-bottom: 4px solid #c0261d; text-align: center; }
+    h2 { font-size: 19px; margin: 1.4em 0 0.4em; }
+    p { margin: 0 0 0.8em; }
+    .narr { color: #3d4452; }
+    .say { color: #111; font-weight: 700; }
+    strong { color: #b3201a; }
+    img.note { display: block; width: 100%; max-width: 440px; margin: 6px 0 12px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+    ol.steps { list-style: none; padding: 0; margin: 0; }
+    ol.steps li { display: flex; align-items: center; gap: 12px; margin: 0.5em 0; }
+    ol.steps img { width: 40px; height: 40px; border-radius: 6px; }
+    ol.steps .opt { color: #6b7280; font-size: 0.9em; }
+    .restart { margin-top: 18px; font: inherit; font-size: 13px; color: #e8d9c8; background: transparent;
+               border: 1px solid rgba(255,255,255,0.35); border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+    .restart:hover { color: #fff; border-color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="paper">
+    <span class="pin l"></span><span class="pin r"></span>
+    <h1>放學了。今天還有一件事：聯絡小晴的媽媽</h1>
+    <div id="story"></div>
+
+    <h2>接下來</h2>
+    <ol class="steps">
+      <li><img src="img/investigate-white.png" alt=""><img src="img/talk-white.png" alt="">
+        <span>① 在辦公室裡找找線索：🔍 可以調查的東西，橘色對話框是可以交談的人。<span class="opt">（可略過）</span></span></li>
+      <li><img src="img/chat-white.png" alt=""><span>② 回到辦公室中間你的座位，點電腦，用 LINE 聯絡小晴的媽媽。</span></li>
+      <li><img src="img/punch-white.png" alt=""><span>③ 處理完，到入口旁的打卡鐘打卡下班，回顧今天的應對。</span></li>
+    </ol>
+  </div>
+  <button id="restart" class="restart">↺ 從頭開始（清除這次參觀的進度）</button>
+
+  <script src="state.js"></script>
+  <script>
+    // Opened from the CC Board on the office's back wall (img/parents-notice.png).
+    const s = PK.load();
+    const fromPK = STORY.bDone(s);
+    document.getElementById("story").innerHTML = fromPK ? `
+      <p class="narr">最後一節的下課鐘響了。改完最後一疊作業，你回到辦公室。同事們大多下班了，只剩美術科的林老師還在收拾作品。</p>
+      <p class="narr">你想起早上小晴說的話：</p>
+      <p class="say">「……好。可是老師，我媽很兇喔。」</p>
+      <p>你答應過她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>` : `
+      <p>你是<strong>國八善班</strong>的導師，也教英文。</p>
+      <p class="narr">今天早上，班上的小晴遲遲不肯交聯絡簿。上面是媽媽的留言：</p>
+      <img class="note" src="img/contact-note.png" alt="家長留言：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。">
+      <p class="narr">小晴偷偷告訴你，她很想學畫畫，卻不敢跟爸媽說。你答應她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
+      <p class="narr">放學後，同事們大多下班了，只剩美術科的林老師還在收拾作品。你回到辦公室。</p>`;
+
+    document.getElementById("restart").onclick = function () {
+      PK.reset();
+      this.textContent = "✓ 已清除，可以從頭開始了";
+      this.disabled = true;
+    };
+  </script>
+</body>
+</html>

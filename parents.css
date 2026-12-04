@@ -162,3 +162,11 @@ table.cmp tr.pick { background: #ecfaf1; }
 .card .hint { color: #ffcf66; }
 .bub:has(img.photo) { padding: 0; background: none; }
 .card .legend2 { color: #8f98a6; font-size: 14px; margin-top: -0.6em; }
+
+/* LINE-style stickers: no bubble, a big character with a hand-lettered caption */
+.bub.sticker, .row.me .bub.sticker { background: none; padding: 0; }
+.stk { position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; }
+.stk .face { font-size: 78px; line-height: 1; filter: drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff); }
+.stk .words { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%) rotate(-6deg); white-space: nowrap;
+              font-weight: 900; font-size: 15px; color: #e0567a; background: #fff; border-radius: 10px; padding: 1px 8px;
+              box-shadow: 0 1px 3px rgba(0,0,0,.18); }

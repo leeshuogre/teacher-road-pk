@@ -40,7 +40,7 @@
       { key: "line", t: "面對群組訊息，我分得出輕重緩急，也守住了自己的界線。" }
     ];
     const MEDIA = { voice: "🎙 語音", text: "⌨ 文字", phone: "📞 電話" };
-    const DEC = { best: "先回最急的、發公告，然後下班", all: "全部回完再走", leave: "直接下班，明天再說" };
+    const DEC = { best: "回完急的、發群組公告就下班", all: "把訊息全部回完再下班", leave: "先下班，訊息明天再處理" };
 
     const root = document.getElementById("root");
     const self = {};
@@ -52,7 +52,8 @@
       const say = cf.length ? cf.reduce((a, x) => a + g[x], 0) / cf.length : 0;
       const rs = p.rounds || [];
       const calm = rs.length ? rs.reduce((a, r) => a + g[r.first], 0) / 3 : 0;
-      const line = ((p.triageScore || 0) / 6) * 0.65 + (p.decision === "best" ? 0.35 : 0.12);
+      // Triage has no right answers, so the boundary score comes from the final decision only.
+      const line = p.decision === "best" ? 1 : p.decision ? 0.5 : 0;
       return { say, calm, line };
     }
     const toStars = v => Math.max(1, Math.round(v * 5));
@@ -68,8 +69,9 @@
       const media = p.media || [];
       const calm = `3 輪中，第一次就回得好的有 ${firstGood} 輪` + (extra ? `，多補了 ${extra} 句` : "") +
         `；你用 ${MEDIA[p.medium] || "—"} 回覆` + (media.length > 1 ? `（中途換了 ${media.length - 1} 次方式）` : "");
-      const ts = p.triageScore || 0;
-      const line = `6 則訊息分類得分 ${ts % 1 ? ts.toFixed(1) : ts} / 6；最後選擇「${DEC[p.decision] || "—"}」`;
+      const tr = Object.values(p.triage || {});
+      const tn = k => tr.filter(x => x === k).length;
+      const line = `6 則訊息：今晚先回 ${tn("now")}、明天處理 ${tn("tmr")}、改私訊 ${tn("pm")}、已讀 ${tn("read")}；最後選擇「${DEC[p.decision] || "—"}」`;
       return { say, calm, line };
     }
 

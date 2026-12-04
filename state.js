@@ -75,7 +75,7 @@ const PK = (() => {
 // teacher's laptop - during the break if A came first, after class if not.
 // ------------------------------------------------------------------
 // Where "前往家長展間" should lead (a Curation Cosmos block URL). Empty = not built yet.
-const PARENTS_URL = "";
+const PARENTS_URL = "https://partyisland-course.dlll.nccu.edu.tw/exhibition?id=6b129bbdfd1ccb0159cd0a1d&room=1&watchType=";
 
 const STORY = {
   aFound: s => s.stage === "found",

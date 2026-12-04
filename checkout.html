@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>下班打卡｜自評</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .stars { display: flex; gap: 4px; margin: 0.2em 0 1.2em; }
+    .stars button { background: none; border: 0; font-size: 28px; line-height: 1; color: #444; cursor: pointer; padding: 0 2px; }
+    .stars button.on { color: var(--warn); }
+    .item p { margin: 0; }
+    .btn { font: inherit; border: 0; border-radius: 20px; padding: 0.4em 1.4em; background: var(--link); color: #fff; font-weight: 700; cursor: pointer; }
+    .btn:disabled { background: #444; color: #888; cursor: default; }
+    table.cmp { width: 100%; border-collapse: collapse; font-size: 0.88em; margin: 0.6em 0 1.2em; }
+    .cmp th, .cmp td { border: 1px solid #333; padding: 0.5em 0.7em; text-align: left; vertical-align: top; }
+    .cmp th { color: var(--muted); font-weight: 600; }
+    .cmp td:first-child { white-space: nowrap; }
+    .cmp .st { color: var(--warn); white-space: nowrap; }
+    .cmp .gap { display: block; color: var(--muted); font-size: 0.92em; margin-top: 0.3em; }
+    .card { display: inline-block; font-family: "Courier New", monospace; background: #f1ead7; color: #3b3326; border-radius: 4px; padding: 0.6em 1.2em; margin: 0.2em 0 1.2em; letter-spacing: 0.05em; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+    .card b { color: #b3261e; font-size: 1.3em; }
+    .index { font-size: 1.4em; font-weight: 700; color: var(--good); margin: 0.2em 0 1em; }
+  </style>
+</head>
+<body>
+  <main id="root"></main>
+
+  <script src="state.js"></script>
+  <script>
+    // Self-evaluation at the punch clock by the office door.
+    // Reads the records parents.html left in PK state (s.parents).
+    const END_URL = "";   // 結束頁 (teammates' block). Empty = not ready yet.
+
+    const QS = [
+      { key: "say",  t: "我在說明小晴的狀況時，說得清楚，也沒有違背對她的承諾。" },
+      { key: "calm", t: "我先接住了媽媽的情緒，才和她討論問題。" },
+      { key: "line", t: "面對群組訊息，我分得出輕重緩急，也守住了自己的界線。" }
+    ];
+    const MEDIA = { voice: "🎙 語音", text: "⌨ 文字", phone: "📞 電話" };
+    const DEC = { best: "先回最急的、發公告，然後下班", all: "全部回完再走", leave: "直接下班，明天再說" };
+
+    const root = document.getElementById("root");
+    const self = {};
+
+    // Each part on 0..1, from what the visitor actually did.
+    function parts(p) {
+      const g = { good: 1, ok: 0.5, bad: 0 };
+      const cf = p.composeFirst || [];
+      const say = cf.length ? cf.reduce((a, x) => a + g[x], 0) / cf.length : 0;
+      const rs = p.rounds || [];
+      const calm = rs.length ? rs.reduce((a, r) => a + g[r.first], 0) / 3 : 0;
+      const line = ((p.triageScore || 0) / 6) * 0.65 + (p.decision === "best" ? 0.35 : 0.12);
+      return { say, calm, line };
+    }
+    const toStars = v => Math.max(1, Math.round(v * 5));
+
+    function detail(p) {
+      const cf = p.composeFirst || [];
+      const n = k => cf.filter(x => x === k).length;
+      const say = `第一次組的訊息：✓ ${n("good")} 句、△ ${n("ok")} 句、✗ ${n("bad")} 句` +
+        (p.composeBlocked ? `（送出前被攔下 ${p.composeBlocked} 次）` : "");
+      const rs = p.rounds || [];
+      const firstGood = rs.filter(r => r.first === "good").length;
+      const extra = rs.reduce((a, r) => a + r.tries - 1, 0);
+      const media = p.media || [];
+      const calm = `3 輪中，第一次就回得好的有 ${firstGood} 輪` + (extra ? `，多補了 ${extra} 句` : "") +
+        `；你用 ${MEDIA[p.medium] || "—"} 回覆` + (media.length > 1 ? `（中途換了 ${media.length - 1} 次方式）` : "");
+      const ts = p.triageScore || 0;
+      const line = `6 則訊息分類得分 ${ts % 1 ? ts.toFixed(1) : ts} / 6；最後選擇「${DEC[p.decision] || "—"}」`;
+      return { say, calm, line };
+    }
+
+    function render() {
+      const p = PK.load().parents || {};
+      if (!p.done) {
+        root.innerHTML = `<div class="passage">
+          <p class="narr">打卡鐘的指針滴答作響。</p>
+          <p class="hint">你還有事情沒做完：先回到座位，打開電腦處理小晴媽媽的訊息吧。</p></div>`;
+        return;
+      }
+      root.innerHTML = `<div class="passage">
+        <p class="narr">打卡之前，回頭想想今天和家長的這幾段對話。</p>
+        <p class="legend" style="color:var(--muted);font-size:.9em">每題給自己 1–5 顆星。</p>
+        ${QS.map(q => `<div class="item"><p>${q.t}</p>
+          <div class="stars" data-k="${q.key}">${[1,2,3,4,5].map(i => `<button data-v="${i}" aria-label="${i} 顆星">★</button>`).join("")}</div></div>`).join("")}
+        <button class="btn" id="go" disabled>打卡</button>
+      </div>`;
+      root.querySelectorAll(".stars").forEach(box => box.querySelectorAll("button").forEach(b => b.onclick = () => {
+        self[box.dataset.k] = +b.dataset.v;
+        box.querySelectorAll("button").forEach(x => x.classList.toggle("on", +x.dataset.v <= self[box.dataset.k]));
+        document.getElementById("go").disabled = Object.keys(self).length < QS.length;
+      }));
+      document.getElementById("go").onclick = result;
+    }
+
+    function result() {
+      const p = PK.load().parents;
+      const pr = parts(p), dt = detail(p);
+      const index = Math.round(pr.say * 30 + pr.calm * 40 + pr.line * 30);
+      PK.update(s => { s.parents.selfEval = { ...self }; s.parents.index = index; });
+      PK.log("parents_selfeval", { self: { ...self }, index });
+      const star = n => "★".repeat(n) + "☆".repeat(5 - n);
+      const gap = (mine, real) => mine - real >= 2 ? "你給自己的分數，比實際的選擇高了一些。"
+        : real - mine >= 2 ? "你做得比自己以為的還要好。" : "";
+      root.innerHTML = `<div class="passage">
+        <div class="card">下班　<b>${p.punch || "19:05"}</b></div>
+        <p class="narr">「喀」的一聲，打卡鐘印上了 ${p.punch || "19:05"}。</p>
+        <table class="cmp">
+          <tr><th></th><th>你的自評</th><th>你的實際選擇</th></tr>
+          ${QS.map((q, i) => { const real = toStars(pr[q.key]); return `<tr><td>${["說明問題", "安撫情緒", "輕重緩急"][i]}</td>
+            <td class="st">${star(self[q.key])}</td>
+            <td>${dt[q.key]}<span class="gap">${gap(self[q.key], real)}</span></td></tr>`; }).join("")}
+        </table>
+        <p>親師同理指數</p>
+        <p class="index">${index} / 100</p>
+        <p class="narr">今天，你上了一整天的課，陪了兩個學生，也和一位媽媽搭起了一座橋。</p>
+        <p class="narr">明天，又是新的一天。</p>
+        <div class="choices">${END_URL
+          ? `<button class="link" onclick="window.top.location.href='${END_URL}'">前往結束頁 →</button>`
+          : `<span class="note">前往結束頁（建置中）</span>`}</div>
+      </div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>

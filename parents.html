@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家長展間｜辦公室的電腦</title>
+  <link rel="stylesheet" href="parents.css">
+</head>
+<body>
+  <div id="app">
+    <header class="titlebar"><span class="ttl">LINE</span><span>導師辦公室・你的電腦</span><span class="clock" id="clock">17:40</span></header>
+    <div class="win">
+      <aside class="side" id="side"></aside>
+      <section class="chat">
+        <div class="chead">
+          <div class="cname" id="cname"></div>
+          <span class="oncall" id="oncall" hidden>📞 通話中</span>
+          <div class="hud" id="hud" hidden><span class="lbl">媽媽的情緒溫度</span><span class="therm"><i id="thermBar"></i></span><b id="temp"></b></div>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <div class="dock" id="dock"></div>
+      </section>
+    </div>
+  </div>
+  <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+  <script src="state.js"></script>
+  <script>
+  // ================================================================
+  // Parents room. Script: ../parents-room-script.md
+  // Stages: intro -> compose (1) -> voice message -> medium + 3 rounds (2)
+  //         -> group chat triage + decision (3) -> go to the punch clock.
+  // Records go to PK state under `parents`; checkout.html scores them.
+  // ================================================================
+
+  // Mom's first voice message. Drop the recording at this path; until it
+  // exists the page reads the transcript aloud with the browser's voice.
+  const MOM_AUDIO = "audio/mom-1.mp3";
+  const MOM_VOICE_TEXT = "老師你好。聯絡簿我寫得很清楚了，畫畫的事我們家不會同意。她這次段考又退步，數學才五十幾分，我們每個月花那麼多錢讓她去補習，她還想去畫畫？……老師，你是不是有跟她說了什麼？總之，麻煩老師在學校幫忙盯一下她的功課就好，其他的事，我們家長自己會處理。";
+
+  const MOM = { name: "管珍妍（小晴媽媽）", short: "小晴媽媽", av: "管", color: "#c0607a" };
+  const GROUP = "國八善班 家長群";
+
+  // ---------- interaction 1: compose ----------
+  const SLOTS = [
+    { title: "開場", opts: [
+      { g: "good", t: "小晴媽媽您好，我是小晴的導師。謝謝您今天在聯絡簿上的留言。",
+        fb: "先表明身分、感謝對方的留言，讓媽媽知道你有認真看她寫的話。" },
+      { g: "ok", t: "小晴媽媽您好，想跟您談談小晴這次段考退步的事。",
+        fb: "從成績切入，媽媽很可能以為「又是壞消息」，一開始就繃緊了。" },
+      { g: "bad", t: "媽媽您好，看到您不讓小晴上畫畫課，想跟您討論一下。",
+        fb: "第一句就碰最敏感的事，等於一開場就站到對立面。" } ] },
+    { title: "先看見孩子", opts: [
+      { g: "good", t: "小晴在班上很有責任感，交代的事情都會做好。",
+        fb: "先讓家長聽到孩子的優點，後面的話才聽得進去。" },
+      { g: "ok", t: "小晴是個乖孩子，只是最近比較不專心。",
+        fb: "肯定後馬上轉折，家長只會記住「不專心」。" },
+      { g: "ok", t: "", label: "（略過，直接說重點）",
+        fb: "省略肯定，訊息會顯得像在告狀。" } ] },
+    { title: "說明你的觀察", opts: [
+      { g: "good", t: "不過這陣子她上課常常在發呆，下課也比較少跟同學說話，我有點擔心她。",
+        fb: "只描述你看到的事實，不貼標籤、不推測原因，也沒有洩漏小晴說的話。" },
+      { g: "bad", t: "她私下跟我說，她不敢跟您說想學畫畫，因為怕您生氣。",
+        fb: "你答應過小晴，不會把她的話直接告訴爸媽。這句一送出，小晴的信任就沒了，媽媽也可能回家質問她。" },
+      { g: "bad", t: "我覺得她壓力很大，可能是家裡給的壓力太大了。",
+        fb: "把原因歸到家長身上，媽媽讀到只會覺得被指責。" } ] },
+    { title: "提出請求", opts: [
+      { g: "good", t: "想找個時間跟您聊聊，一起看看怎麼幫她。您方便的時候再回我就好。",
+        fb: "邀請合作，也給對方回覆的彈性。" },
+      { g: "ok", t: "麻煩家長在家多注意她的情緒。",
+        fb: "太空泛，也像是把責任推回給家長。" },
+      { g: "bad", t: "畫畫的事，也許可以再考慮看看？",
+        fb: "還沒建立信任就替孩子出頭，媽媽會認定你站在小晴那邊。" } ] }
+  ];
+
+  // ---------- interaction 2: medium + rounds ----------
+  const MEDIA = {
+    voice: { ic: "🎙", label: "傳語音訊息", pro: "語氣和溫度傳得出去，比文字不容易被誤讀", con: "一錄就送、不能修改；對方不一定方便聽；一來一回仍有時間差" },
+    text:  { ic: "⌨", label: "打字回覆", pro: "可以想清楚再送出，也留下紀錄", con: "對方情緒激動時，文字容易被讀成冷淡、官腔，甚至被截圖轉傳" },
+    phone: { ic: "📞", label: "直接打電話", pro: "即時對話，誤會可以當場澄清，最能傳遞誠意", con: "要先確認對方方便接聽；沒有書面紀錄，重要結論事後最好再用文字確認" }
+  };
+
+  const ROUNDS = [
+    { ask: "第 1 輪｜媽媽正在氣頭上。你先回她什麼？", opts: [
+      { g: "good", d: -25, t: "媽媽，您別誤會。我聯絡您不是要替誰說話，也沒有鼓勵她做什麼。我跟您一樣在意小晴，所以才想跟您一起了解她最近的狀況。",
+        fb: "先澄清立場、再表明「我們是同一邊的」，媽媽的防衛才會放下來。" },
+      { g: "bad", d: 10, t: "媽媽，成績不是一切，孩子的興趣也很重要。",
+        react: "老師，你又不用負責她的將來。", fb: "說教只會讓家長更防衛。" },
+      { g: "ok", d: -10, t: "好的，我尊重家長的決定，會請小晴把心思放在課業上。",
+        react: "那就麻煩老師了。", fb: "情緒是平息了，但你也放棄了為小晴發聲的機會。還記得你答應過她什麼嗎？" } ],
+      next: "……我也不是要兇老師。只是她最近真的很奇怪，回家都不講話，一進門就關在房間裡。我問她學校怎麼樣，她都說沒事。老師，她在學校是不是有什麼狀況？" },
+    { ask: "第 2 輪｜媽媽開始擔心了。你怎麼說？", opts: [
+      { g: "good", d: -20, t: "她在學校也比較安靜，上課常常在發呆。我感覺她心裡好像有些事，但還沒準備好說出來。",
+        fb: "分享觀察，但把「說出心事」的權利留給小晴自己。" },
+      { g: "bad", d: 20, t: "其實她跟我說，她很怕您，不敢跟您講話。",
+        react: "她怕我？我是她媽耶！", fb: "洩漏了小晴的話：媽媽受傷，小晴回家也會被質問。" },
+      { g: "bad", d: 10, t: "是不是家裡發生了什麼事？",
+        react: "家裡好得很。", fb: "把問題丟回家長，對方只會把門關上。" } ],
+      next: "發呆……她小時候很愛講話的。……我是不是逼她逼得太緊了？我也不是不讓她畫，我只是怕她以後……" },
+    { ask: "第 3 輪｜媽媽願意聽了。下一步呢？", opts: [
+      { g: "good", d: -25, t: "媽媽，您會這樣想，代表您真的很在乎她。想邀請您找個時間到學校，我們和小晴三個人一起坐下來聊聊——讓她說說她的想法，也讓她聽聽您的擔心。",
+        fb: "不替任何一方做決定，而是搭一座讓親子對話的橋（親師生三方會談）。" },
+      { g: "bad", d: 15, t: "我覺得您就讓她去上畫畫課吧，說不定心情好了，成績也會進步。",
+        react: "老師，這是我們家的事。", fb: "替家長做決定，剛建立的信任又退回去了。" },
+      { g: "ok", d: 5, t: "您也別太自責，青春期的孩子都這樣，過一陣子就好了。",
+        react: "……是喔。", fb: "安慰了家長，卻也輕描淡寫地錯過了處理的時機。" } ] }
+  ];
+
+  // ---------- interaction 3: group triage ----------
+  const BINS = [
+    { id: "now", label: "🔴 今晚先回" },
+    { id: "tmr", label: "🟡 明天上班再處理" },
+    { id: "pm",  label: "🔵 改私訊個別處理" },
+    { id: "read", label: "⚪ 已讀就好" }
+  ];
+  const GMSGS = [
+    { id: "hurt", who: "品睿媽媽", av: "睿", color: "#d9822b",
+      t: "孩子說今天體育課被同學推倒，膝蓋流血，現在整個腫起來了。老師知道這件事嗎？",
+      best: "now", ok: [], fb: "學生受傷、家長擔心，今晚就該回應：先關心、建議就醫，承諾明天一早向體育老師和學務處了解。" },
+    { id: "phone", who: "阿哲爸爸", av: "哲", color: "#3f7fbf", mention: true,
+      t: "@導師 我家阿哲今天手機被沒收，請問學校規定可以這樣嗎？其他同學也都有帶啊。",
+      plus: "＋1「我也想知道」× 9",
+      best: "pm", ok: [], fb: "個別學生的管教問題，在群組公開討論只會越吵越大。私訊說明規定，必要時約時間談。" },
+    { id: "score", who: "宥廷爸爸", av: "廷", color: "#5b8c5a",
+      t: "段考成績什麼時候公布？我家孩子說英文好像算錯分數。",
+      best: "pm", ok: ["tmr"], fb: "成績是個人資料，不在群組回；明天查過考卷後再私訊回覆。" },
+    { id: "allergy", who: "語彤媽媽", av: "彤", color: "#9b59b6",
+      t: "我家小孩對花生過敏，明天午餐菜單上有花生豆花，可以幫忙換嗎？",
+      best: "now", ok: ["tmr"], fb: "事關健康，今晚簡短回一句「收到」讓家長安心最好；明天一早聯絡午餐承辦也來得及。" },
+    { id: "trip", who: "承恩媽媽", av: "恩", color: "#c0392b",
+      t: "下週校外教學要帶健保卡嗎？",
+      reply: { who: "家長會長 佩君", av: "佩", color: "#16a085", t: "要喔～通知單上有寫 😊" },
+      best: "read", ok: ["tmr"], fb: "已經有家長回答了，不需要每則都親自回。" },
+    { id: "article", who: "欣妤媽媽", av: "妤", color: "#e67e22",
+      t: "老師辛苦了～分享一篇好文章《讓孩子贏在起跑點的 10 個習慣》",
+      best: "read", ok: [], fb: "善意的分享，已讀就好。" }
+  ];
+  const DECISIONS = [
+    { id: "best", g: "good", t: "先回最急的，在群組發一則公告，然後下班", punch: "19:05",
+      fb: "守住界線也是專業的一部分：讓家長知道你什麼時候會回覆，比隨時待命更能長久。" },
+    { id: "all", g: "ok", t: "全部回完再走", punch: "21:30",
+      story: "你一則一則回。阿哲爸爸的手機問題在群組裡越吵越大，其他家長也加入了戰局……",
+      fb: "每則都回很認真，但你的時間和精力不是無限的，有些事也不適合在群組處理。" },
+    { id: "leave", g: "ok", t: "直接下班，明天再說", punch: "18:52",
+      story: "隔天一早，品睿媽媽打電話到學校：「孩子受傷了，老師卻整晚都沒有回應。」",
+      fb: "下班是你的權利，但安全相關的訊息，至少值得一句簡短的回應。" }
+  ];
+
+  // ================================================================
+  const $ = id => document.getElementById(id);
+  const msgs = $("msgs"), dock = $("dock");
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+  function rec(fn) { PK.update(s => { s.parents = s.parents || {}; fn(s.parents); }); }
+  const recs = () => PK.load().parents || {};
+
+  // ---------- clock ----------
+  let mins = 17 * 60 + 40;
+  const hhmm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  function setClock(t) {
+    mins = typeof t === "string" ? (+t.slice(0, 2)) * 60 + (+t.slice(3)) : t;
+    const c = $("clock");
+    c.textContent = hhmm(mins);
+    c.classList.add("jump");
+    setTimeout(() => c.classList.remove("jump"), 900);
+  }
+
+  // ---------- sidebar ----------
+  const side = { active: "mom", unread: 12, mention: 0, callGroup: false };
+  function drawSide() {
+    const rooms = [
+      { id: "mom", nm: MOM.name, av: MOM.av, color: MOM.color, pv: side.momPv || "老師好，請多指教 🙏" },
+      { id: "group", nm: GROUP, av: "善", color: "#2e86de", pv: side.groupPv || "宥廷爸爸：段考成績什麼時候公布？", badge: side.unread, at: side.mention },
+      { id: "eng", nm: "英文科 教學研究會", av: "英", color: "#7f8c8d", pv: "下週三公開觀課的教案記得上傳喔" },
+      { id: "office", nm: "學務處 公告", av: "學", color: "#95a5a6", pv: "本週五放學後進行校園安全演練" }
+    ];
+    $("side").innerHTML = `<h3>聊天</h3>` + rooms.map(r => `
+      <div class="room ${side.active === r.id ? "active" : ""} ${r.id === "group" && side.callGroup ? "call" : ""}" data-id="${r.id}">
+        <div class="av" style="background:${r.color}">${r.av}</div>
+        <div class="meta"><div class="nm">${r.nm}</div><div class="pv">${esc(r.pv)}</div></div>
+        ${r.at ? `<span class="at">@你</span>` : ""}
+        ${r.badge ? `<span class="badge" id="b-${r.id}">${r.badge > 50 ? "50+" : r.badge}</span>` : ""}
+      </div>`).join("");
+    const g = $("side").querySelector('[data-id="group"]');
+    if (side.callGroup) g.onclick = () => { side.callGroup = false; openGroup(); };
+  }
+  function bumpGroup(n, mention) {
+    side.unread = n;
+    if (mention) side.mention = mention;
+    drawSide();
+    const b = $("b-group");
+    if (b) b.classList.add("bump");
+  }
+
+  // ---------- chat rendering ----------
+  let medium = "text";
+  function scroll() { msgs.scrollTop = msgs.scrollHeight; }
+  function sys(html, cls = "sys") { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; msgs.appendChild(d); scroll(); return d; }
+  function row({ me = false, who, av, color, html, bubCls = "", stamp = true, read = false }) {
+    const r = document.createElement("div");
+    r.className = "row" + (me ? " me" : "");
+    const avatar = me ? "" : `<div class="av" style="background:${color}">${av}</div>`;
+    r.innerHTML = `${avatar}<div>${!me && who ? `<div class="who">${who}</div>` : ""}<div class="bub ${bubCls}">${html}</div></div>
+      ${stamp ? `<div class="stamp">${me && read ? "已讀<br>" : ""}${hhmm(mins)}</div>` : ""}`;
+    msgs.appendChild(r);
+    scroll();
+    return r;
+  }
+  const momSay = (t, kind) => row({ who: MOM.short, av: MOM.av, color: MOM.color, html: esc(t), bubCls: kind === "call" ? "call" : "" });
+
+  function wave(n = 26) { let s = ""; for (let i = 0; i < n; i++) s += `<i style="height:${30 + Math.round(Math.abs(Math.sin(i * 1.7) * 70))}%"></i>`; return s; }
+
+  // Teacher's reply in the chosen medium. Voice is simulated (no recording).
+  function teacherSay(t) {
+    if (medium === "phone") return row({ me: true, html: esc(t), bubCls: "call", stamp: false });
+    if (medium === "voice") {
+      const secs = Math.max(4, Math.round(t.length / 5));
+      return row({ me: true, read: true, html: `<div class="voice"><button class="play" aria-label="已送出的語音">▶</button><span class="wave">${wave(18)}</span><span class="dur">0:${String(secs).padStart(2, "0")}</span></div><div class="voice-tx">${esc(t)}</div>` });
+    }
+    return row({ me: true, read: true, html: esc(t) });
+  }
+  const momReply = t => momSay(t, medium === "phone" ? "call" : "text");
+
+  // ---------- dock helpers ----------
+  function setDock(html) { dock.innerHTML = html; dock.scrollTop = 0; scroll(); }
+  const fbBox = (g, html) => `<div class="fb ${g}"><b class="${g}-t">${g === "good" ? "✓" : g === "ok" ? "△" : "✗"}</b>${html}</div>`;
+
+  // ================================================================
+  // 0. Opening card
+  // ================================================================
+  function intro() {
+    const s = PK.load();
+    const fromPK = STORY.bDone(s);
+    $("card").innerHTML = fromPK ? `
+      <p class="narr2">最後一節的下課鐘響了。改完最後一疊作業，你回到辦公室。同事們的位子都空了，只剩你桌上的檯燈還亮著。</p>
+      <p class="narr2">你想起早上小晴說的話：</p>
+      <p class="say">「……好。可是老師，我媽很兇喔。」</p>
+      <p>你答應過她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
+      <p class="narr2">你點開電腦上的 LINE。</p>
+      <button class="btn" id="go">打開 LINE</button>` : `
+      <p>你是<strong>國八善班</strong>的導師，也教英文。</p>
+      <p class="narr2">今天早上，班上的小晴遲遲不肯交聯絡簿。上面是媽媽的留言：</p>
+      <img src="img/contact-note.png" alt="家長留言：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。">
+      <p class="narr2">小晴偷偷告訴你，她很想學畫畫，卻不敢跟爸媽說。你答應她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
+      <p class="narr2">放學後，同事們都下班了。你回到辦公室，點開電腦上的 LINE。</p>
+      <button class="btn" id="go">打開 LINE</button>`;
+    $("overlay").hidden = false;
+    $("go").onclick = () => {
+      $("overlay").hidden = true;
+      primeSpeech();
+      rec(p => { Object.keys(p).forEach(k => delete p[k]); p.started = Date.now(); p.fromPK = fromPK; });
+      PK.log("parents_start", {});
+      openMom();
+    };
+  }
+
+  function openMom() {
+    side.active = "mom";
+    drawSide();
+    $("cname").innerHTML = `${MOM.name}`;
+    msgs.innerHTML = "";
+    sys("2026/9/1（一）", "day");
+    row({ me: true, read: true, html: "各位家長好，我是國八善班的導師，也是孩子們的英文老師。這學期請多多指教！有任何問題都歡迎和我聯絡。" });
+    momSay("老師好，請多指教 🙏");
+    sys("今天", "day");
+    compose();
+  }
+
+  // ================================================================
+  // 1. Compose a message
+  // ================================================================
+  const picks = [null, null, null, null];
+  let slotCur = 0, draftRow = null;
+
+  function draftText(showGaps) {
+    return picks.map((p, i) => p === null
+      ? (showGaps ? `<span class="gap">［${SLOTS[i].title}］</span>` : "")
+      : esc(SLOTS[i].opts[p].t)).join("");
+  }
+  function drawDraft() {
+    if (!draftRow) draftRow = row({ me: true, html: "", bubCls: "draft", stamp: false });
+    draftRow.querySelector(".bub").innerHTML = draftText(true);
+    scroll();
+  }
+
+  function compose(blocked) {
+    drawDraft();
+    const done = picks.every(p => p !== null);
+    const s = SLOTS[slotCur];
+    setDock(`
+      <h4>展間互動 1｜組一則訊息給小晴媽媽</h4>
+      <p class="legend">你盯著空白的對話框很久。第一句話，往往決定了對方用什麼心情讀完整則訊息。從四個部分各選一句，組成你的訊息。</p>
+      ${blocked || ""}
+      <div class="tabs">${SLOTS.map((x, i) => `<button data-i="${i}" class="${i === slotCur ? "cur" : ""} ${picks[i] !== null ? "set" : ""}">${i + 1}. ${x.title}</button>`).join("")}</div>
+      ${s.opts.map((o, j) => `<button class="opt ${picks[slotCur] === j ? "pick" : ""}" data-j="${j}">${esc(o.label || o.t)}</button>`).join("")}
+      <div class="btns"><button class="btn" id="send" ${done ? "" : "disabled"}>送出</button></div>`);
+    dock.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { slotCur = +b.dataset.i; compose(); });
+    dock.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+      picks[slotCur] = +b.dataset.j;
+      const next = picks.findIndex(p => p === null);
+      if (next >= 0) slotCur = next;
+      compose();
+    });
+    $("send").onclick = trySend;
+  }
+
+  function trySend() {
+    const first = recs().composeFirst === undefined;
+    if (first) rec(p => { p.composeFirst = picks.map((j, i) => SLOTS[i].opts[j].g); });
+    const bad = picks.map((j, i) => ({ i, o: SLOTS[i].opts[j] })).filter(x => x.o.g === "bad");
+    if (bad.length) {
+      rec(p => { p.composeBlocked = (p.composeBlocked || 0) + 1; });
+      slotCur = bad[0].i;
+      compose(`<p class="hint">你的手指停在「送出」上……又把訊息讀了一遍。這樣寫，好像不太對：</p>
+        ${bad.map(x => fbBox("bad", `<b>${x.i + 1}. ${SLOTS[x.i].title}</b>「${esc(x.o.t)}」<br>${x.o.fb}`)).join("")}
+        <p class="legend">換掉有問題的句子再送出。</p>`);
+      return;
+    }
+    // Send for real.
+    rec(p => { p.composeFinal = picks.map((j, i) => SLOTS[i].opts[j].g); });
+    PK.log("parents_compose", { picks: picks.slice() });
+    draftRow.remove(); draftRow = null;
+    setClock("17:55");
+    const sent = row({ me: true, html: draftText(false) });
+    side.momPv = "你：" + SLOTS[0].opts[picks[0]].t;
+    drawSide();
+    setDock(`<h4>你送出了訊息</h4>
+      ${picks.map((j, i) => { const o = SLOTS[i].opts[j]; return fbBox(o.g, `<b>${i + 1}. ${SLOTS[i].title}</b>${o.fb}`); }).join("")}
+      <div class="btns"><button class="btn" id="next">繼續</button></div>`);
+    $("next").onclick = () => waitForMom(sent);
+  }
+
+  // ================================================================
+  // Mom's voice message
+  // ================================================================
+  async function waitForMom(sent) {
+    setDock("");
+    await wait(900);
+    sent.querySelector(".stamp").innerHTML = `已讀<br>${hhmm(mins)}`;
+    await wait(1100);
+    sys("（訊息顯示已讀。你泡了杯茶，順手把明天要發的學習單整理好……）", "narr");
+    await wait(2200);
+    setClock("18:12");
+    bumpGroup(27);
+    const r = momSay("", "text");
+    r.querySelector(".bub").innerHTML = `<div class="voice" id="mv"><button class="play" id="mvPlay" aria-label="播放語音訊息">▶</button><span class="wave">${wave()}</span><span class="dur" id="mvDur">0:40</span></div><button class="txbtn" id="mvTx">顯示文字</button>`;
+    side.momPv = "語音訊息";
+    drawSide();
+    scroll();
+    setDock(`<p class="q">媽媽回了一則語音訊息。先聽聽看她說了什麼。</p>
+      <p class="legend">（展場比較吵的話，可以點「顯示文字」。）</p>`);
+    let heard = false;
+    const ready = () => {
+      if (heard) return;
+      heard = true;
+      setDock(`<p class="q">媽媽的語氣聽起來很不高興。</p><div class="btns"><button class="btn" id="next">想想怎麼回覆</button></div>`);
+      $("next").onclick = () => chooseMedium();
+    };
+    $("mvPlay").onclick = () => { playMom(); ready(); };
+    $("mvTx").onclick = e => {
+      e.target.outerHTML = `<div class="voice-tx">${MOM_VOICE_TEXT}</div>`;
+      scroll(); ready();
+    };
+  }
+
+  let momAudio = null;
+  function primeSpeech() { try { speechSynthesis.getVoices(); } catch (e) {} }
+  function playMom() {
+    const box = $("mv");
+    const stop = () => { box.classList.remove("on"); $("mvPlay").textContent = "▶"; };
+    if (box.classList.contains("on")) {
+      if (momAudio) momAudio.pause();
+      try { speechSynthesis.cancel(); } catch (e) {}
+      return stop();
+    }
+    box.classList.add("on"); $("mvPlay").textContent = "❚❚";
+    momAudio = momAudio || new Audio(MOM_AUDIO);
+    momAudio.onended = stop;
+    momAudio.onloadedmetadata = () => { const d = Math.round(momAudio.duration); $("mvDur").textContent = `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}`; };
+    momAudio.currentTime = 0;
+    momAudio.play().catch(() => speakFallback(stop));
+  }
+  // Placeholder until the real recording exists.
+  function speakFallback(stop) {
+    try {
+      const u = new SpeechSynthesisUtterance(MOM_VOICE_TEXT);
+      u.lang = "zh-TW"; u.rate = 1.05; u.pitch = 1.1;
+      const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)) || speechSynthesis.getVoices().find(v => /^zh/i.test(v.lang));
+      if (v) u.voice = v;
+      u.onend = stop;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    } catch (e) { stop(); }
+  }
+
+  // ================================================================
+  // 2. Medium, then three rounds
+  // ================================================================
+  function chooseMedium(prev) {
+    if (momAudio) momAudio.pause();
+    try { speechSynthesis.cancel(); } catch (e) {}
+    setDock(`<h4>展間互動 2｜你要用什麼方式回覆媽媽？</h4>
+      ${prev ? `<p class="legend">上一次你選的是「${MEDIA[prev].label}」。</p>` : ""}
+      <div class="media">${Object.entries(MEDIA).map(([k, m]) => `<button data-k="${k}"><span class="ic">${m.ic}</span>${m.label}</button>`).join("")}</div>`);
+    dock.querySelectorAll(".media button").forEach(b => b.onclick = () => mediumTip(b.dataset.k));
+  }
+
+  function mediumTip(k) {
+    rec(p => { p.media = p.media || []; p.media.push(k); });
+    setDock(`<h4>你選了「${MEDIA[k].label}」。先看看三種方式的差別：</h4>
+      <table class="cmp"><tr><th>方式</th><th>優點</th><th>要注意的地方</th></tr>
+      ${Object.entries(MEDIA).map(([kk, m]) => `<tr class="${kk === k ? "pick" : ""}"><td>${m.ic} ${m.label.replace(/^(傳|直接)/, "")}</td><td>${m.pro}</td><td>${m.con}</td></tr>`).join("")}
+      </table>
+      <p class="legend">小提醒：當對方情緒正激動時，「聲音」通常比「文字」更能傳遞善意。</p>
+      <div class="btns"><button class="btn" id="keep">就用${MEDIA[k].label.replace(/^(傳|直接)/, "")}</button><button class="btn ghost" id="swap">換一種方式</button></div>`);
+    $("keep").onclick = () => startRounds(k);
+    $("swap").onclick = () => chooseMedium(k);
+  }
+
+  let temp = 85, round = 0;
+  function drawTemp() {
+    $("hud").hidden = false;
+    $("temp").textContent = temp;
+    $("thermBar").style.width = temp + "%";
+  }
+
+  function startRounds(k) {
+    medium = k;
+    rec(p => { p.medium = k; p.rounds = []; });
+    PK.log("parents_medium", { medium: k });
+    if (k === "phone") {
+      sys("📞 你撥了語音通話給小晴媽媽……");
+      sys("通話已接通");
+      $("oncall").hidden = false;
+    }
+    temp = 85; round = 0;
+    drawTemp();
+    askRound();
+  }
+
+  function askRound(tried = []) {
+    const R = ROUNDS[round];
+    setDock(`<h4>${R.ask}</h4>
+      ${R.opts.map((o, j) => `<button class="opt" data-j="${j}" ${tried.includes(j) ? "disabled" : ""}>${esc(o.t)}</button>`).join("")}`);
+    dock.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.j, tried));
+  }
+
+  async function answer(j, tried) {
+    const R = ROUNDS[round], o = R.opts[j];
+    rec(p => {
+      p.rounds[round] = p.rounds[round] || { first: o.g, tries: 0 };
+      p.rounds[round].tries++;
+    });
+    setDock("");
+    teacherSay(o.t);
+    await wait(medium === "phone" ? 900 : 1600);
+    temp = Math.max(0, Math.min(100, temp + o.d));
+    drawTemp();
+    if (o.g !== "good") {
+      momReply(o.react);
+      setDock(`${fbBox(o.g, o.fb)}<p class="legend">話已經說出口了。再補一句，把對話拉回來吧。</p>
+        <div class="btns"><button class="btn" id="again">再補一句</button></div>`);
+      $("again").onclick = () => askRound([...tried, j]);
+      return;
+    }
+    mins += 8; setClock(mins);
+    if (round === 2) return closing(o);
+    momReply(R.next);
+    if (round === 0) bumpGroup(41);
+    if (round === 1) bumpGroup(57, 2);
+    setDock(`${fbBox("good", o.fb)}<div class="btns"><button class="btn" id="next">繼續</button></div>`);
+    $("next").onclick = () => { round++; askRound(); };
+  }
+
+  async function closing(o) {
+    rec(p => { p.temp = temp; });
+    setDock(fbBox("good", o.fb));
+    const kind = medium === "phone" ? "call" : "text";
+    momSay("……好。那下週三下午，我請假過去學校。", kind);
+    await wait(1400);
+    momSay("老師，謝謝你。", kind);
+    if (medium === "phone") {
+      await wait(1200);
+      teacherSay("我們下週三見。");
+      await wait(900);
+      sys("通話結束　12:36");
+      $("oncall").hidden = true;
+      await wait(1800);
+      momSay("她……真的很喜歡畫畫，對吧？");
+      await wait(1400);
+      row({ me: true, read: true, html: "對。下週三見。" });
+    } else {
+      await wait(1600);
+      momSay("她……真的很喜歡畫畫，對吧？");
+      await wait(1400);
+      medium === "voice" ? teacherSay("對。下週三見。") : row({ me: true, read: true, html: "對。下週三見。" });
+    }
+    setClock("18:40");
+    $("hud").hidden = true;
+    side.momPv = "對。下週三見。";
+    side.callGroup = true;
+    drawSide();
+    PK.log("parents_mom_done", { temp });
+    setDock(`${fbBox("good", o.fb)}
+      <p class="q">你伸了個懶腰，準備關電腦。左邊的家長群卻顯示 <b>50+ 則未讀</b>，其中 <b>2 則 @你</b>。</p>
+      <p class="legend">窗外天已經黑了。</p>
+      <div class="btns"><button class="btn" id="og">點開家長群</button></div>`);
+    $("og").onclick = () => { side.callGroup = false; openGroup(); };
+  }
+
+  // ================================================================
+  // 3. Group chat: triage, then decide whether to go home
+  // ================================================================
+  const tri = {};
+  function openGroup() {
+    side.active = "group"; side.unread = 0; side.mention = 0;
+    drawSide();
+    $("cname").innerHTML = `${GROUP}<small>（32）</small>`;
+    msgs.innerHTML = "";
+    sys("⋯ 往上還有 40 則訊息");
+    GMSGS.forEach(m => {
+      const r = row({ who: m.who, av: m.av, color: m.color, html: esc(m.t).replace("@導師", `<span class="mention">@導師</span>`) });
+      if (m.plus) { const p = document.createElement("div"); p.className = "plus1"; p.textContent = m.plus; msgs.appendChild(p); }
+      if (m.reply) row({ who: m.reply.who, av: m.reply.av, color: m.reply.color, html: esc(m.reply.t) });
+      const t = document.createElement("div");
+      t.className = "tri"; t.id = "tri-" + m.id;
+      t.innerHTML = BINS.map(b => `<button data-b="${b.id}">${b.label}</button>`).join("");
+      msgs.appendChild(t);
+      t.querySelectorAll("button").forEach(b => b.onclick = () => {
+        tri[m.id] = b.dataset.b;
+        t.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+        triDock();
+      });
+    });
+    triDock();
+    msgs.scrollTop = 0;
+  }
+
+  function triDock() {
+    const n = Object.keys(tri).length;
+    setDock(`<h4>展間互動 3｜這些訊息，你打算怎麼處理？</h4>
+      <p class="legend">在每則訊息下面點一個分類：🔴 今晚先回／🟡 明天上班再處理／🔵 不在群組回，改私訊個別處理／⚪ 已讀就好</p>
+      <div class="btns"><button class="btn" id="tdone" ${n < GMSGS.length ? "disabled" : ""}>分類好了（${n} / ${GMSGS.length}）</button></div>`);
+    $("tdone").onclick = triResult;
+  }
+
+  async function triResult() {
+    let score = 0;
+    GMSGS.forEach(m => {
+      const b = tri[m.id];
+      const g = b === m.best ? "good" : m.ok.includes(b) ? "ok" : "bad";
+      score += g === "good" ? 1 : g === "ok" ? 0.5 : 0;
+      const t = $("tri-" + m.id);
+      t.querySelectorAll("button").forEach(x => x.disabled = true);
+      const v = document.createElement("div");
+      v.className = "verdict";
+      const bestLbl = BINS.find(x => x.id === m.best).label;
+      v.innerHTML = `<b class="${g}-t">${g === "good" ? "✓" : g === "ok" ? "△ 也可以，" : "✗ 建議："}</b>${g === "good" ? "" : g === "ok" ? `更好的是「${bestLbl}」。` : `「${bestLbl}」。`}${m.fb}`;
+      t.after(v);
+    });
+    rec(p => { p.triage = { ...tri }; p.triageScore = score; });
+    PK.log("parents_triage", { score });
+    setDock(`<p class="q">你分對了 ${score % 1 ? score.toFixed(1) : score} / ${GMSGS.length}。往上捲可以看每則的說明。</p>`);
+    await wait(2600);
+    setClock("18:50");
+    row({ who: "柏翰爸爸", av: "翰", color: "#34495e", html: `<span class="mention">@導師</span> 老師都不回訊息的嗎？都快七點了。` });
+    setDock(`<p class="q">已經 18:50 了。你會……</p>
+      ${DECISIONS.map((d, j) => `<button class="opt" data-j="${j}">${d.t}</button>`).join("")}`);
+    dock.querySelectorAll(".opt").forEach(b => b.onclick = () => decide(DECISIONS[+b.dataset.j]));
+  }
+
+  async function decide(d) {
+    setDock("");
+    if (d.id === "best") {
+      sys("（你先私訊了品睿媽媽，關心孩子的傷勢，也約好明天一早向體育老師和學務處了解。）", "narr");
+      await wait(1200);
+      row({ me: true, read: true, html: "各位家長晚安，訊息都有看到了。個別孩子的狀況，我會私訊或電話和您聯繫；一般事務會在明天上班時間統一回覆。謝謝大家體諒。" });
+    } else {
+      sys(d.story, "narr");
+    }
+    await wait(1200);
+    rec(p => { p.decision = d.id; p.punch = d.punch; p.done = true; });
+    PK.log("parents_decision", { id: d.id });
+    setDock(`${fbBox(d.g, d.fb)}
+      <p class="q">你關掉電腦。走廊的燈已經暗了一半。</p>
+      <p class="hint">關掉這個視窗，走到門口的<b>打卡鐘</b>，打卡下班。</p>`);
+  }
+
+  // ================================================================
+  // Already finished in this visit: point to the punch clock.
+  // ================================================================
+  function finished() {
+    drawSide();
+    $("cname").textContent = MOM.name;
+    sys("今天", "day");
+    row({ me: true, read: true, html: "對。下週三見。" });
+    setDock(`<p class="q">今天的訊息你已經處理完了。</p>
+      <p class="hint">關掉這個視窗，走到門口的<b>打卡鐘</b>，打卡下班。</p>
+      <div class="btns"><button class="btn ghost" id="redo">重新體驗這一段</button></div>`);
+    $("redo").onclick = () => { rec(p => { Object.keys(p).forEach(k => delete p[k]); }); location.reload(); };
+  }
+
+  drawSide();
+  recs().done ? finished() : intro();
+  </script>
+</body>
+</html>

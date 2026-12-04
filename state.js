@@ -110,7 +110,7 @@ const STORY = {
   },
 
   parentsLink() {
-    return `<p class="narr">放學後，你拿起手機，打開和小晴媽媽的 LINE 對話框……</p>
+    return `<p class="narr">放學後，你回到辦公室，準備打開電腦上的 LINE，聯絡小晴的媽媽……</p>
       <div class="choices">${PARENTS_URL
         ? `<button class="link" onclick="window.top.location.href='${PARENTS_URL}'">前往家長展間 →</button>`
         : `<span class="note">前往家長展間（建置中）</span>`}</div>`;

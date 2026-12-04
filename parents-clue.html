@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>辦公室裡</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .painting { display: block; width: 100%; max-width: 440px; border-radius: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.5); margin: 0 0 0.6em; }
+    .label { display: inline-block; background: #f4efe2; color: #3b3326; font-size: 0.82em; padding: 0.3em 0.8em; border-radius: 2px; margin: 0 0 1.2em; }
+    .photo-ok { color: var(--good); }
+    .rec { background: #f6f3ea; color: #2b2b2b; border-radius: 6px; padding: 1em 1.2em; margin: 0 0 1.2em; font-size: 0.92em; line-height: 1.7; box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+    .rec h3 { margin: 0 0 0.5em; font-size: 1.05em; border-bottom: 1px solid #c9c2b0; padding-bottom: 0.3em; }
+    .rec dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15em 1em; margin: 0; }
+    .rec dt { color: #6b6455; white-space: nowrap; }
+    .rec dd { margin: 0; }
+    .rec s { color: #8a8272; }
+    .rec .hand { font-family: "Segoe Print", "Comic Sans MS", cursive; color: #2c4a8a; }
+    .fbk { border-left: 3px solid var(--muted); padding: 0.4em 0.9em; margin: 0 0 1em; color: #cfcfcf; font-size: 0.92em; }
+    .fbk.good { border-color: var(--good); }
+    .fbk.ok { border-color: var(--warn); }
+    .fbk.bad { border-color: var(--bad); }
+    .who { color: var(--muted); font-size: 0.85em; margin: 0 0 0.2em; }
+  </style>
+</head>
+<body>
+  <main id="root"></main>
+
+  <script src="state.js"></script>
+  <script>
+    // Things around the office: parents-clue.html?item=<id>
+    //   art     - the art teacher, Ms. Lin (permission to photograph the painting)
+    //   drawing - Xiaoqing's painting on Ms. Lin's desk
+    //   file    - Xiaoqing's student record in the filing cabinet
+    //   gift    - pineapple cakes on a colleague's desk   (not relevant)
+    //   board   - December schedule on the whiteboard      (not relevant)
+    // Everything is kept in PK state under `pclues`; parents.html unlocks
+    // options from it and checkout.html summarises it.
+
+    const root = document.getElementById("root");
+    const item = new URLSearchParams(location.search).get("item");
+    const clues = () => PK.load().pclues || {};
+    function setClue(fn) { PK.update(s => { s.pclues = s.pclues || {}; fn(s.pclues); }); }
+    const back = `<p class="hint">關掉這個視窗，回到辦公室。</p>`;
+    const fbk = (g, html) => `<div class="fbk ${g}">${html}</div>`;
+    const lin = t => `<p class="who">林老師</p><p class="say">「${t}」</p>`;
+
+    // ---------------- Ms. Lin ----------------
+    const OPEN = [
+      { g: "good", t: "林老師，想跟你請教一下，小晴最近在美術課的樣子。我等一下要聯絡她媽媽。",
+        react: "", fb: "說明來意、請教同事對學生的觀察——不同老師眼中的孩子，常常不一樣。" },
+      { g: "ok", t: "小晴是不是很愛畫畫啊？她媽媽好像不太贊成。",
+        react: "嗯……家長的事，我不太好說。", fb: "在同事面前談論家長的態度要小心，那是學生家裡的事。先問「孩子的表現」就好。" },
+      { g: "bad", t: "小晴是不是美術課太投入，其他科才會退步？",
+        react: "美術課認真也有錯喔？……", fb: "還沒了解就先預設原因，也等於否定了同事的科目。" }
+    ];
+    const ASK = [
+      { g: "good", t: "我可以拍一張，傳給她媽媽看嗎？",
+        react: "當然可以，作品本來就是要給人看的。只拍她那張就好，旁邊其他同學的別入鏡喔。還有，區賽結果還沒出來，跟家長說『入選送件』就好，別說得像已經得獎了。",
+        fb: "先徵求同意，也問到了分享時該注意的事。" },
+      { g: "ok", t: "那我直接拍一張傳給她媽媽喔。",
+        react: "……喔，好啊。只拍她那張就好喔。",
+        fb: "林老師答應了，但她頓了一下。用「告知」代替「詢問」，少了一點對同事和學生作品的尊重。" },
+      { g: "none", t: "謝謝，我知道了。",
+        react: "不會啦，快回去忙吧。", fb: "" }
+    ];
+    const PRAISE = "小晴喔！她這次的作品入選區美展的送件了，就是我桌上那張。她處理光線很有感覺，我教了這麼多年，很少看到國中生會注意光是從哪裡來的。";
+
+    function art() {
+      const c = clues();
+      if (!c.artOpen) return artOpen();
+      if (!c.artAsk || c.artAsk === "none") return artAsk(true);
+      root.innerHTML = `<div class="passage">
+        <p class="narr">林老師把最後一疊畫作收進大夾子裡。</p>
+        ${lin(c.photo ? "照片拍好了嗎？快回去忙吧，別太晚下班。" : "畫就在我桌上，拍完記得放回原位喔。")}
+        ${back}</div>`;
+    }
+
+    function artOpen() {
+      root.innerHTML = `<div class="passage">
+        <p class="narr">辦公室裡只剩美術科的林老師還沒走。她正把一疊畫作收進大夾子裡，抬頭看到你。</p>
+        ${lin("咦，還沒下班啊？")}
+        <p>你想怎麼開口？</p>
+        <div class="opts">${OPEN.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
+      root.querySelectorAll(".option").forEach(b => b.onclick = () => {
+        const o = OPEN[+b.dataset.j];
+        setClue(c => { c.artOpen = o.g; c.praise = true; });
+        PK.log("pclue_art_open", { g: o.g });
+        root.innerHTML = `<div class="passage">
+          <p class="say">「${o.t}」</p>
+          ${o.react ? lin(o.react) : ""}
+          ${fbk(o.g, o.fb)}
+          ${o.react ? `<p class="narr">林老師想了想，還是指了指桌上那張畫。</p>` : ""}
+          ${lin(PRAISE)}
+          <div class="choices"><button class="link" id="next">繼續 →</button></div></div>`;
+        document.getElementById("next").onclick = () => artAsk(false);
+      });
+    }
+
+    function artAsk(again) {
+      root.innerHTML = `<div class="passage">
+        ${again ? lin("還有什麼事嗎？") : `<p class="narr">你看向林老師桌上那張畫。</p>`}
+        <div class="opts">${ASK.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
+      root.querySelectorAll(".option").forEach(b => b.onclick = () => {
+        const o = ASK[+b.dataset.j];
+        setClue(c => { c.artAsk = o.g; });
+        PK.log("pclue_art_ask", { g: o.g });
+        root.innerHTML = `<div class="passage">
+          <p class="say">「${o.t}」</p>
+          ${lin(o.react)}
+          ${o.fb ? fbk(o.g, o.fb) : ""}
+          ${o.g !== "none" && !clues().photo ? `<p class="hint">畫就在林老師的桌上。關掉這個視窗，走過去拍下來吧。</p>` : back}</div>`;
+      });
+    }
+
+    // ---------------- the painting ----------------
+    function drawing() {
+      setClue(c => { c.drawing = true; });
+      const c = clues();
+      const allowed = c.artAsk === "good" || c.artAsk === "ok";
+      const head = `<img class="painting" src="img/painting.png" alt="水彩畫：夕陽從教室窗戶斜照進來，落在空桌椅旁的地板上。">
+        <span class="label">區美展 送件｜國八善 小晴｜〈放學後〉</span>`;
+      if (c.photo) {
+        root.innerHTML = `<div class="passage">${head}
+          <p class="photo-ok">📷 你已經用手機拍下這張畫了。</p>${back}</div>`;
+        return;
+      }
+      root.innerHTML = `<div class="passage">${head}
+        <p class="narr">林老師桌上立著一張水彩畫。夕陽從窗戶斜斜照進空教室，落在桌腳旁的地板上，連窗框的影子都畫出來了。</p>
+        <p class="narr">角落的標籤上，是小晴的名字。</p>
+        <div class="choices">
+          <button class="link" id="snap">📷 拍下來，晚點傳給媽媽看</button>
+          ${allowed ? "" : `<button class="link" id="leave">先不拍</button>`}
+        </div></div>`;
+      document.getElementById("snap").onclick = allowed ? () => takePhoto("asked") : confirmSnap;
+      const lv = document.getElementById("leave");
+      if (lv) lv.onclick = () => { root.innerHTML = `<div class="passage"><p class="narr">你把畫放回原位。</p>${back}</div>`; };
+    }
+
+    function confirmSnap() {
+      root.innerHTML = `<div class="passage">
+        <img class="painting" src="img/painting.png" alt="">
+        <p class="narr">你拿起手機，又停了下來。</p>
+        <p>這是林老師負責送件的參賽作品，也是小晴自己的作品。<strong>沒問過就拍下來傳給家長，好嗎？</strong></p>
+        <div class="choices">
+          <button class="link" id="ask">還是先問問林老師</button>
+          <button class="link" id="sneak">拍了再說</button>
+        </div></div>`;
+      document.getElementById("ask").onclick = () => {
+        root.innerHTML = `<div class="passage"><p class="narr">你放下手機。林老師就在旁邊，去問問她吧。</p>${back}</div>`;
+      };
+      document.getElementById("sneak").onclick = () => takePhoto("sneak");
+    }
+
+    function takePhoto(how) {
+      setClue(c => { c.photo = how; });
+      PK.log("pclue_photo", { how });
+      root.innerHTML = `<div class="passage">
+        <img class="painting" src="img/painting.png" alt="">
+        <p class="photo-ok">📷 喀嚓。</p>
+        ${how === "sneak"
+          ? `<p class="narr">林老師剛好抬頭，看了你一眼，沒說什麼。</p>`
+          : `<p class="narr">你只拍了小晴的那一張。</p>`}
+        <p class="narr">照片存進了手機。和媽媽聊的時候，也許用得上。</p>${back}</div>`;
+    }
+
+    // ---------------- the student record ----------------
+    function file() {
+      setClue(c => { c.file = true; });
+      root.innerHTML = `<div class="passage">
+        <p class="narr">你拉開座位旁的檔案櫃，抽出小晴的學生資料卡。</p>
+        <div class="rec">
+          <h3>學生基本資料卡｜國八善班　小晴</h3>
+          <dl>
+            <dt>母</dt><dd>管珍妍｜醫院護理師（輪班）</dd>
+            <dt>父</dt><dd>在外縣市工作，週末返家</dd>
+            <dt>聯絡方式</dt><dd>LINE（<b>上班時無法接聽電話</b>）</dd>
+            <dt>興趣（自填）</dt><dd class="hand"><s>畫畫</s>　看書</dd>
+            <dt>家訪紀錄</dt><dd>8/28 家訪（七年級導師）：母親獨力照顧兩個孩子，非常重視課業。提到自己當年半工半讀才考上護校，「不希望孩子以後跟我一樣辛苦」。</dd>
+          </dl>
+        </div>
+        <p class="narr">「畫畫」兩個字被劃掉了，筆跡是小晴的。</p>
+        <p class="narr">你把資料卡放回去。媽媽的那些堅持，好像有了來處。</p>
+        ${back}</div>`;
+    }
+
+    // ---------------- not relevant ----------------
+    function gift() {
+      setClue(c => { c.gift = true; });
+      root.innerHTML = `<div class="passage">
+        <p class="narr">陳老師桌上有一盒拆開的鳳梨酥，盒子上貼著便條：</p>
+        <p class="whisper">「去台南研習帶回來的，大家自取～　陳」</p>
+        <p class="narr">你拿了一塊，咬了一口。好甜。</p>
+        <p class="narr">……嗯，這跟小晴的事沒什麼關係。不過，你確實一整個下午都沒吃東西了。</p>
+        ${back}</div>`;
+    }
+
+    function board() {
+      setClue(c => { c.board = true; });
+      root.innerHTML = `<div class="passage">
+        <p class="narr">牆上的白板寫著十二月的行事曆：</p>
+        <div class="rec"><dl>
+          <dt>12/10</dt><dd>段考成績登錄截止</dd>
+          <dt>12/12</dt><dd>運動會籌備會議（16:00 會議室）</dd>
+          <dt>12/18</dt><dd>英文科 期末命題會議</dd>
+          <dt>12/24</dt><dd>聖誕節班級活動（各班自行規劃）</dd>
+        </dl></div>
+        <p class="narr">都是這個月要處理的事。跟今晚要聯絡的家長，好像沒有直接的關係。</p>
+        ${back}</div>`;
+    }
+
+    const PAGES = { art, drawing, file, gift, board };
+    (PAGES[item] || (() => { root.innerHTML = `<p class="narr">（這裡沒有什麼特別的。）</p>`; }))();
+  </script>
+</body>
+</html>

@@ -152,3 +152,12 @@ table.cmp tr.pick { background: #ecfaf1; }
   .room .badge, .room .at { position: absolute; right: 4px; top: 4px; }
   .hud .lbl { display: none; }
 }
+
+/* office exploration (parents-clue.html) */
+.sticky { background: #fbe38e; color: #3a3218; padding: 0.8em 1em 0.6em; margin: 0 0 1em; border-radius: 2px; transform: rotate(-1.2deg); box-shadow: 0 3px 10px rgba(0,0,0,.25); font-family: "Segoe Print", "Microsoft JhengHei", cursive; }
+.sticky b { display: block; margin-bottom: 0.3em; }
+.sticky p { margin: 0.2em 0; }
+.clip { margin-right: 0.35em; }
+.bub img.photo { display: block; width: 210px; max-width: 100%; border-radius: 6px; }
+.card .hint { color: #ffcf66; }
+.bub:has(img.photo) { padding: 0; background: none; }

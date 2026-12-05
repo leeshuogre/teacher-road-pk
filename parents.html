@@ -99,7 +99,7 @@
       next: ["發呆？……她在家也是這樣，叫好幾聲才回神。",
         "她小時候很愛講話的，每天一進門就拉著我，講學校發生的事。是從什麼時候開始不講了呢……",
         "……上次段考退步，我念了她一整晚，還把她的畫具收起來了。",
-        "老師，我是不是逼她逼得太緊了？我也不是不讓她畫，只是她數學已經跟不上了，我怕她以後吃虧。"] },
+        "她數學已經跟不上了，我怕她以後吃虧。"] },
     { ask: "第 3 輪｜媽媽願意聽了。下一步呢？", opts: [
       { g: "good", d: -25, t: "您會這樣想，代表您很在乎她。想邀您找時間來學校，我們和小晴三個人一起坐下來聊聊。",
         fb: "不替任何一方做決定，而是搭一座讓親子對話的橋（親師生三方會談）。" },
@@ -116,9 +116,7 @@
   const CLIP_COMPOSE = { g: "ok", clip: true, t: "小晴的畫這次入選了區美展的送件，美術老師很稱讚她。",
     fb: "很具體的肯定，而且是你特地去問來的。可是媽媽才在聯絡簿上說不同意學畫，第一則訊息就提畫畫，容易被讀成你在替畫畫說話。這個好消息，也許該留到媽媽願意聽的時候。" };
   const CLIP_R1 = { g: "good", d: -32, clip: true, t: "媽媽，您今天也上了一整天班吧？辛苦了。我聯絡您，是想和您一起了解小晴最近的狀況。",
-    fb: "你從資料卡知道媽媽在醫院輪班、一個人撐著家。先體諒她的辛苦，她的防衛會放得更快。" };
-  const CLIP_R3 = { g: "good", d: -35, clip: true, photo: true, t: "給您看一張圖，這是小晴送區美展的作品。想邀您來學校，我們三個人一起聊聊課業和畫畫。",
-    fb: "媽媽說出『我也不是不讓她畫』的這一刻，讓她親眼看見孩子的努力，比任何說服都有力；而且你邀請的是三個人一起聊，不是替誰做決定。" };
+    fb: "你從資料卡知道媽媽在醫院輪班，爸爸平日不在家，孩子大多是她在照顧。先體諒她的辛苦，她的防衛會放得更快。" };
   function applyClues() {
     const c = PK.load().pclues || {};
     // Each unlocked option replaces one, so every question keeps three choices.
@@ -130,13 +128,8 @@
       ROUNDS[0].opts = ROUNDS[0].opts.filter(o => o.g !== "good");
       ROUNDS[0].opts.push(CLIP_R1);
     }
-    // A photo of the painting, once taken, has to be sent: it replaces the plain
-    // "let's meet, the three of us" answer, so the only good ending sends it.
-    if (c.photo && !ROUNDS[2].opts.includes(CLIP_R3)) {
-      if (c.photo === "sneak") CLIP_R3.fb += "<br>不過，這張照片你沒先問過林老師。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。";
-      ROUNDS[2].opts = ROUNDS[2].opts.filter(o => o.g !== "good");
-      ROUNDS[2].opts.push(CLIP_R3);
-    }
+    // (The photo is no longer a round-3 option: it is sent at the end, when Mom
+    //  asks "she really loves drawing, doesn't she?" - see sendPhoto().)
     return c;
   }
   // Random order, so the best answer is not always first. Done once per visit,
@@ -170,19 +163,6 @@
       tip: "較適做法：已讀就好，或按個讚。不必每則都回，家長才不會期待你隨時在線上。",
       note: "善意的分享。已讀、按個讚或回句謝謝都可以；只是每則都回，家長也會習慣你隨時在線上。" }
   ];
-  // (v5: the "it's 18:50, what now?" decision was removed - after triage the
-  //  teacher simply leaves; the late message comes as they walk out the door.)
-  const DECISIONS_UNUSED = [
-    { id: "best", g: "good", t: "回完急的、發一則群組公告，就下班", punch: "19:05",
-      fb: "守住界線也是專業的一部分：讓家長知道你什麼時候會回覆，比隨時待命更能長久。" },
-    { id: "all", g: "ok", t: "留下來把每一則訊息都回完，再下班", punch: "21:30",
-      story: "你一則一則回。阿哲爸爸的手機問題在群組裡越吵越大，其他家長也加入了戰局……",
-      fb: "每則都回很認真，但你的時間和精力不是無限的，有些事也不適合在群組處理。" },
-    { id: "leave", g: "ok", t: "先關電腦下班，所有訊息明天再處理", punch: "18:52",
-      story: "隔天一早，品睿媽媽打電話到學校：「孩子受傷了，老師卻整晚都沒有回應。」",
-      fb: "下班是你的權利，但安全相關的訊息，至少值得一句簡短的回應。" }
-  ];
-
   // ================================================================
   const $ = id => document.getElementById(id);
   const msgs = $("msgs"), dock = $("dock");
@@ -481,8 +461,6 @@
       <table class="cmp"><tr><th>方式</th><th>優點</th><th>要注意的地方</th></tr>
       ${Object.entries(MEDIA).map(([kk, m]) => `<tr class="${kk === k ? "pick" : ""}"><td>${m.ic} ${m.label.replace(/^(傳|直接)/, "")}</td><td>${m.pro}</td><td>${m.con}</td></tr>`).join("")}
       </table>
-      <p class="legend">小提醒：當對方情緒正激動時，「聲音」通常比「文字」更能傳遞善意。</p>
-      ${(PK.load().pclues || {}).file ? `<p class="legend">📋 資料卡上寫著：媽媽<b>上班時無法接電話</b>，習慣用 LINE。她現在應該剛下班——真要打電話，先傳一句「方便通話嗎？」會更周到。</p>` : ""}
       <div class="btns"><button class="btn" id="keep">就用${MEDIA[k].label.replace(/^(傳|直接)/, "")}</button><button class="btn ghost" id="swap">換一種方式</button></div>`);
     $("keep").onclick = () => startRounds(k);
     $("swap").onclick = () => chooseMedium(k);
@@ -512,7 +490,7 @@
   function askRound(tried = []) {
     const R = ROUNDS[round];
     setDock(`<h4>${R.ask}</h4>
-      ${R.opts.map((o, j) => `<button class="opt" data-j="${j}" ${tried.includes(j) ? "disabled" : ""}>${clipTag(o)}${o.photo ? "［🖼 傳送照片］" : ""}${esc(o.t)}</button>`).join("")}
+      ${R.opts.map((o, j) => `<button class="opt" data-j="${j}" ${tried.includes(j) ? "disabled" : ""}>${clipTag(o)}${esc(o.t)}</button>`).join("")}
 `);
     dock.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.j, tried));
   }
@@ -524,12 +502,6 @@
       p.rounds[round].tries++;
     });
     setDock("");
-    if (o.photo) {
-      if (medium === "phone") sys("（LINE 通話中也能傳照片。你一邊講電話，一邊把照片傳到聊天室。）", "narr");
-      row({ me: true, read: true, html: `<img class="photo" src="img/painting.png" alt="小晴的水彩畫〈放學後〉">` });
-      rec(p => { p.sentPhoto = true; });
-      await wait(900);
-    }
     teacherSay(o.t);
     await wait(medium === "phone" ? 900 : 1600);
     temp = Math.max(0, Math.min(100, temp + o.d));
@@ -558,12 +530,6 @@
     rec(p => { p.temp = temp; });
     setDock(fbBox("good", o.fb));
     const kind = medium === "phone" ? "call" : "text";
-    if (o.photo) {
-      momSay("……這是她畫的？", kind);
-      await wait(1600);
-      momSay("她都沒跟我說。", kind);
-      await wait(1400);
-    }
     momSay("……好。那下週三下午，我請假過去學校。", kind);
     await wait(1400);
     momSay("老師，謝謝你。", kind);
@@ -573,27 +539,60 @@
       await wait(900);
       sys("通話結束（通話時間 12:36）");
       $("oncall").hidden = true;
-      await wait(1800);
-      momSay("她……真的很喜歡畫畫，對吧？");
-      await wait(1400);
-      row({ me: true, read: true, html: "對。下週三見。" });
+    }
+    await wait(1800);
+    $("hud").hidden = true;
+    momSay("她……真的很喜歡畫畫，對吧？");
+    const c = PK.load().pclues || {};
+    let fb = fbBox("good", o.fb), last = "對。下週三見。";
+    if (c.photo) {
+      fb = await sendPhoto(c);
+      last = "下週三，我們一起聽她說。";
     } else {
-      await wait(1600);
-      momSay("她……真的很喜歡畫畫，對吧？");
       await wait(1400);
-      medium === "voice" ? teacherSay("對。下週三見。") : row({ me: true, read: true, html: "對。下週三見。" });
+      medium === "voice" ? teacherSay(last) : row({ me: true, read: true, html: last });
     }
     setClock("18:40");
-    $("hud").hidden = true;
-    side.momPv = "對。下週三見。";
+    side.momPv = last;
     side.callGroup = true;
     drawSide();
     PK.log("parents_mom_done", { temp });
-    setDock(`${fbBox("good", o.fb)}
+    setDock(`${fb}
       <p class="q">你伸了個懶腰，準備關電腦。左邊的家長群卻顯示 <b>50+ 則未讀</b>，其中 <b>1 則 @你</b>。</p>
       <p class="legend">窗外天已經黑了。</p>
       <div class="btns"><button class="btn" id="og">點開家長群</button></div>`);
     $("og").onclick = () => { side.callGroup = false; openGroup(); };
+  }
+
+  // Mom asks whether Xiaoqing really loves drawing: the moment to let her see
+  // the painting. Only when the visitor took the photo in the office; then it
+  // is the one way forward (pick the photo, send it).
+  function sendPhoto(c) {
+    return new Promise(done => {
+      setDock(`<p class="q">媽媽問你：「她……真的很喜歡畫畫，對吧？」</p>
+        <p class="legend">你想起手機裡那張照片。點一下照片，傳給媽媽看看。</p>
+        <div class="album"><span class="alb-t">📷 相簿</span>
+          <button class="pic" id="pic" aria-label="小晴的水彩畫〈放學後〉"><img src="img/painting.png" alt=""></button></div>
+        <div class="btns"><button class="btn" id="psend" disabled>傳送照片</button></div>`);
+      $("pic").onclick = () => { $("pic").classList.add("on"); $("psend").disabled = false; };
+      $("psend").onclick = async () => {
+        setDock("");
+        row({ me: true, read: true, html: `<img class="photo" src="img/painting.png" alt="小晴的水彩畫〈放學後〉">` });
+        rec(p => { p.sentPhoto = true; });
+        PK.log("parents_photo", { photo: c.photo });
+        await wait(900);
+        row({ me: true, read: true, html: "對。這是她送區美展的作品，美術老師很稱讚她。" });
+        await wait(2000);
+        momSay("……這是她畫的？");
+        await wait(1600);
+        momSay("她都沒跟我說。");
+        await wait(1400);
+        row({ me: true, read: true, html: "下週三，我們一起聽她說。" });
+        await wait(900);
+        done(fbBox("good", "媽媽主動問起畫畫的這一刻，正是讓她親眼看見孩子努力的時機。一張圖，比任何說服都有力。" +
+          (c.photo === "sneak" ? "<br>不過，這張照片你沒先問過林老師。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。" : "")));
+      };
+    });
   }
 
   // ================================================================
@@ -654,7 +653,7 @@
       setDock("");
       // Each "reply tonight" message takes a few minutes.
       const leave = 18 * 60 + 44 + now * 7;
-      if (now) sys(`（你一則一則回了今晚要回的 ${now} 則訊息。）`, "narr");
+      if (now) sys(`（你回了今晚要回的 ${now} 則訊息。）`, "narr");
       await wait(900);
       setClock(leave);
       rec(p => { p.punch = hhmm(leave); p.done = true; });

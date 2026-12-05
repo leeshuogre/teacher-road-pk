@@ -21,8 +21,6 @@
     .fbk.ok { border-color: var(--warn); }
     .fbk.bad { border-color: var(--bad); }
     .who { color: var(--muted); font-size: 0.85em; margin: 0 0 0.2em; }
-      .flash { position: fixed; inset: 0; background: #fff; pointer-events: none; animation: flash 0.45s ease-out forwards; z-index: 99; }
-    @keyframes flash { from { opacity: 0.9; } to { opacity: 0; } }
   </style>
 </head>
 <body>
@@ -211,27 +209,30 @@
       document.getElementById("sneak").onclick = () => takePhoto("sneak");
     }
 
-    // Phone camera shutter: two short filtered noise clicks ("ka-cha"),
-    // synthesized so no audio file is needed. Called from a click, so audio may play.
+    // Phone camera shutter: two short mechanical clicks ("ka-chak"), synthesized
+    // with Web Audio (no sound file). Called from the click, so audio is allowed.
     function shutter() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const len = Math.floor(ctx.sampleRate * 0.06);
-        const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-        [[0, 2600, 0.9], [0.11, 1700, 0.7]].forEach(([t, f, v]) => {
+        const n = Math.floor(ctx.sampleRate * 0.12);
+        const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const click = (at, freq, vol, len) => {
           const src = ctx.createBufferSource(); src.buffer = buf;
-          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = 0.9;
-          const g = ctx.createGain(); g.gain.value = v;
+          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 1.2;
+          const g = ctx.createGain(), t = ctx.currentTime + at;
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(vol, t + 0.002);
+          g.gain.exponentialRampToValueAtTime(0.001, t + len);
           src.connect(bp); bp.connect(g); g.connect(ctx.destination);
-          src.start(ctx.currentTime + 0.02 + t);
-        });
-        setTimeout(() => ctx.close(), 800);
+          src.start(t); src.stop(t + len + 0.02);
+        };
+        click(0.02, 2600, 0.9, 0.035);   // "ka"
+        click(0.02, 900, 0.5, 0.03);
+        click(0.10, 3400, 1.0, 0.05);    // "chak"
+        click(0.10, 1300, 0.6, 0.045);
+        setTimeout(() => ctx.close(), 600);
       } catch (e) {}
-      const f = document.createElement("div");
-      f.className = "flash";
-      document.body.appendChild(f);
-      setTimeout(() => f.remove(), 450);
     }
 
     function takePhoto(how) {

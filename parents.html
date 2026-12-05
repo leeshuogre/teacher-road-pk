@@ -29,8 +29,8 @@
   // ================================================================
   // Parents room. Script: ../parents-room-script.md
   // Stages: intro -> compose (1) -> voice message -> medium + 3 rounds (2)
-  //         -> group chat triage + decision (3) -> go to the punch clock.
-  // Records go to PK state under `parents`; checkout.html scores them.
+  //         -> group chat triage + decision (3) -> leave through the office door.
+  // Records go to PK state under `parents`; checkout.html (on the door) continues.
   // ================================================================
 
   // Mom's first voice message. Drop the recording at this path; until it
@@ -646,11 +646,11 @@
     PK.log("parents_decision", { id: d.id });
     setDock(`${fbBox(d.g, d.fb)}
       <p class="q">你關掉電腦。走廊的燈已經暗了一半。</p>
-      <p class="hint">關掉這個視窗，走到入口旁的<b>打卡鐘</b>，打卡下班。</p>`);
+      <p class="hint">關掉這個視窗，收好東西，從<b>辦公室的門</b>離開下班。</p>`);
   }
 
   // ================================================================
-  // Already finished in this visit: point to the punch clock.
+  // Already finished in this visit: point to the office door.
   // ================================================================
   function finished() {
     drawSide();
@@ -658,7 +658,7 @@
     sys("今天", "day");
     row({ me: true, read: true, html: "對。下週三見。" });
     setDock(`<p class="q">今天的訊息你已經處理完了。</p>
-      <p class="hint">關掉這個視窗，走到入口旁的<b>打卡鐘</b>，打卡下班。</p>
+      <p class="hint">關掉這個視窗，收好東西，從<b>辦公室的門</b>離開下班。</p>
       <div class="btns"><button class="btn ghost" id="redo">重新體驗這一段</button></div>`);
     $("redo").onclick = () => { rec(p => { Object.keys(p).forEach(k => delete p[k]); }); location.reload(); };
   }

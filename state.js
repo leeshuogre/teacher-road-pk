@@ -109,8 +109,9 @@ const STORY = {
     return `<p>這節課上完後，你還有一件事要做：聯絡<strong>小晴的媽媽</strong>。</p>${STORY.parentsLink()}`;
   },
 
-  parentsLink() {
-    return `<p class="narr">放學後，你回到辦公室，準備打開電腦上的 LINE，聯絡小晴的媽媽……</p>
+  // lead: the narration above the link (the lesson page, when Xiaoyu is last, passes its own).
+  parentsLink(lead = "放學後，你回到辦公室，準備打開電腦上的 LINE，聯絡小晴的媽媽……") {
+    return `<p class="narr">${lead}</p>
       <div class="choices">${PARENTS_URL
         ? `<button class="link" onclick="window.top.location.href='${PARENTS_URL}'">前往家長展間 →</button>`
         : `<span class="note">前往家長展間（建置中）</span>`}</div>`;

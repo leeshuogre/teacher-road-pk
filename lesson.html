@@ -39,7 +39,7 @@
 <body>
   <main id="root"></main>
 
-  <script src="state.js"></script>
+  <script src="state.js?v=20261206"></script>
   <script>
     // Where the teacher's real handout lives. Leave empty until the PDF is published
     // (GitHub Pages or an Omeka S item URL); the last step then shows a placeholder.
@@ -316,7 +316,7 @@
     // Where the story goes after the lesson draft.
     function nextStep(s) {
       if (STORY.bDone(s)) {
-        return `<p class="narr">（回到現在）你闔上筆電。小宇的事告一段落了。</p>${STORY.parentsLink()}`;
+        return `<p class="narr">（回到現在）你闔上筆電。小宇的事告一段落了。</p>${STORY.parentsLink("但別忘了你還需要聯絡小晴的媽媽……")}`;
       }
       return `<p class="narr">（回到現在）你闔上筆電，抬起頭——</p>
         <p class="narr">小晴不知道什麼時候站到了辦公桌旁，手裡緊緊抱著聯絡簿，好像有話想說。</p>

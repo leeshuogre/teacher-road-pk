@@ -388,8 +388,7 @@
     await wait(900);
     sent.querySelector(".stamp").innerHTML = `已讀<br>${hhmm(mins)}`;
     await wait(1100);
-    sys("（訊息顯示已讀。你泡了杯茶，順手把明天要發的學習單整理好……）", "narr");
-    await wait(2200);
+    await wait(1200);
     setClock("18:12");
     bumpGroup(27);
     const r = momSay("", "text");
@@ -546,8 +545,7 @@
     const c = PK.load().pclues || {};
     let fb = fbBox("good", o.fb), last = "對。下週三見。";
     if (c.photo) {
-      fb = await sendPhoto(c);
-      last = "下週三，我們一起聽她說。";
+      ({ fb, last } = await sendPhoto(c));
     } else {
       await wait(1400);
       medium === "voice" ? teacherSay(last) : row({ me: true, read: true, html: last });
@@ -570,10 +568,20 @@
   function sendPhoto(c) {
     return new Promise(done => {
       setDock(`<p class="q">媽媽問你：「她……真的很喜歡畫畫，對吧？」</p>
-        <p class="legend">你想起手機裡那張照片。點一下照片，傳給媽媽看看。</p>
+        <p class="legend">你想起手機裡那張照片。要傳給媽媽看嗎？（點一下照片，就能傳送）</p>
         <div class="album"><span class="alb-t">📷 相簿</span>
           <button class="pic" id="pic" aria-label="小晴的水彩畫〈放學後〉"><img src="img/painting.png" alt=""></button></div>
-        <div class="btns"><button class="btn" id="psend" disabled>傳送照片</button></div>`);
+        <div class="btns"><button class="btn" id="psend" disabled>傳送照片</button><button class="btn ghost" id="pskip">不傳照片，直接回覆</button></div>`);
+      $("pskip").onclick = async () => {
+        setDock("");
+        rec(p => { p.sentPhoto = false; });
+        PK.log("parents_photo", { photo: c.photo, sent: false });
+        await wait(600);
+        const t = "對。下週三見。";
+        medium === "voice" ? teacherSay(t) : row({ me: true, read: true, html: t });
+        await wait(900);
+        done({ last: t, fb: fbBox("ok", "你決定不傳照片。也許想把作品留到會談時，讓小晴自己拿給媽媽看；不過，媽媽主動問起畫畫的這一刻，也是讓她親眼看見孩子努力的好時機。") });
+      };
       $("pic").onclick = () => { $("pic").classList.add("on"); $("psend").disabled = false; };
       $("psend").onclick = async () => {
         setDock("");
@@ -589,8 +597,8 @@
         await wait(1400);
         row({ me: true, read: true, html: "下週三，我們一起聽她說。" });
         await wait(900);
-        done(fbBox("good", "媽媽主動問起畫畫的這一刻，正是讓她親眼看見孩子努力的時機。一張圖，比任何說服都有力。" +
-          (c.photo === "sneak" ? "<br>不過，這張照片你沒先問過林老師。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。" : "")));
+        done({ last: "下週三，我們一起聽她說。", fb: fbBox("good", "媽媽主動問起畫畫的這一刻，正是讓她親眼看見孩子努力的時機。一張圖，比任何說服都有力。" +
+          (c.photo === "sneak" ? "<br>不過，這張照片你沒先問過林老師。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。" : "")) });
       };
     });
   }

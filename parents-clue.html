@@ -209,9 +209,9 @@
       document.getElementById("sneak").onclick = () => takePhoto("sneak");
     }
 
-    // Phone camera shutter ("ka-chak"): audio/shutter.wav, made by make_shutter.py
-    // (synthesized, no third-party sound). Played from the click itself.
-    const SHUTTER = new Audio("audio/shutter.wav");
+    // Camera shutter: "Camera shutter click" (Mixkit sfx 1133, Mixkit Sound Effects Free License).
+    // Played from the click itself. (audio/shutter.wav = our own synthesized fallback.)
+    const SHUTTER = new Audio("audio/shutter-mixkit-1133.mp3");
     SHUTTER.preload = "auto";
     function shutter() {
       try { SHUTTER.currentTime = 0; SHUTTER.volume = 1; SHUTTER.play().catch(() => {}); } catch (e) {}

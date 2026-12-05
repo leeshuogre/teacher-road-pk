@@ -211,10 +211,30 @@
 
     // Camera shutter: "Camera shutter click" (Mixkit sfx 1133, Mixkit Sound Effects Free License).
     // Played from the click itself. (audio/shutter.wav = our own synthesized fallback.)
-    const SHUTTER = new Audio("audio/shutter-mixkit-1133.mp3");
+    // Louder than the file itself: played through Web Audio with a gain boost and
+    // a limiter (so it doesn't clip). Falls back to a plain <audio> element.
+    const SHUTTER_URL = "audio/shutter-mixkit-1133.mp3", SHUTTER_GAIN = 2.2;
+    const SHUTTER = new Audio(SHUTTER_URL);
     SHUTTER.preload = "auto";
+    let sCtx = null, sBuf = null;
+    try {
+      sCtx = new (window.AudioContext || window.webkitAudioContext)();
+      fetch(SHUTTER_URL).then(r => r.arrayBuffer()).then(ab => sCtx.decodeAudioData(ab)).then(b => { sBuf = b; }).catch(() => {});
+    } catch (e) {}
     function shutter() {
-      try { SHUTTER.currentTime = 0; SHUTTER.volume = 1; SHUTTER.play().catch(() => {}); } catch (e) {}
+      try {
+        if (sCtx && sBuf) {
+          sCtx.resume();
+          const src = sCtx.createBufferSource(); src.buffer = sBuf;
+          const g = sCtx.createGain(); g.gain.value = SHUTTER_GAIN;
+          const lim = sCtx.createDynamicsCompressor();
+          lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.05;
+          src.connect(g); g.connect(lim); lim.connect(sCtx.destination);
+          src.start();
+          return;
+        }
+        SHUTTER.currentTime = 0; SHUTTER.volume = 1; SHUTTER.play().catch(() => {});
+      } catch (e) {}
     }
 
     function takePhoto(how) {

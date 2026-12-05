@@ -47,6 +47,9 @@
     const lin = t => `<p class="who">林老師</p><p class="say">「${t}」</p>`;
 
     // ---------------- Ms. Lin ----------------
+    // Her opening depends on what the visitor did first:
+    //   fresh - came to her first;  seen - looked at the painting first (no photo);
+    //   sneak - photographed the painting without asking her.
     const OPEN = [
       { g: "good", t: "林老師，想跟你請教一下，小晴最近在美術課的樣子。我等一下要聯絡她媽媽。",
         react: "", fb: "說明來意、請教同事對學生的觀察——不同老師眼中的孩子，常常不一樣。" },
@@ -65,36 +68,86 @@
       { g: "none", t: "謝謝，我知道了。",
         react: "不會啦，快回去忙吧。", fb: "" }
     ];
+    const OPEN_SEEN = [
+      { g: "good", t: "對，畫得真好。想跟你請教一下小晴在美術課的樣子，我等一下要聯絡她媽媽。",
+        react: "", fb: "從作品打開話題，再請教同事對學生的觀察——不同老師眼中的孩子，常常不一樣。" },
+      { g: "ok", t: "那張是小晴畫的吧？她媽媽好像不太贊成她畫畫。",
+        react: "嗯……家長的事，我不太好說。", fb: "在同事面前談論家長的態度要小心，那是學生家裡的事。先問「孩子的表現」就好。" },
+      { g: "bad", t: "畫得是不錯，可是她其他科都退步了耶。",
+        react: "畫得好跟其他科退步，是兩回事吧……", fb: "還沒了解就把作品和成績綁在一起，也等於否定了同事的科目。" }
+    ];
+    const OPEN_SNEAK = [
+      { g: "good", t: "抱歉，剛剛沒先問你就拍了。我等一下要聯絡她媽媽，想跟你請教小晴在美術課的樣子。",
+        react: "嗯，下次先說一聲喔。", fb: "先為沒問就拍道歉，再說明來意。承認疏忽，同事反而更願意幫你。" },
+      { g: "ok", t: "對啊，想說傳給她媽媽看看。",
+        react: "……喔。", fb: "沒道歉，也沒問。林老師沒多說什麼，但你們之間多了一點尷尬。" },
+      { g: "bad", t: "就拍一張而已，應該沒關係吧？",
+        react: "那是學生的參賽作品，不是隨便的照片喔。", fb: "對同事負責送件的作品、對學生的作品，都少了一點尊重。" }
+    ];
     const PRAISE = "小晴喔！她這次的作品入選區美展的送件了，就是我桌上那張。她處理光線很有感覺，我教了這麼多年，很少看到國中生會注意光是從哪裡來的。";
+    const PRAISE_SEEN = "那張就是她的，入選區美展的送件了。你也看到了吧，連窗框的影子都畫出來——她處理光線很有感覺，我教了這麼多年，很少看到國中生會注意光是從哪裡來的。";
+    const ASK_SNEAK = [
+      { g: "good", t: "那這張照片，可以傳給她媽媽看嗎？",
+        react: "可以啦。只是旁邊其他同學的作品別入鏡喔。還有，區賽結果還沒出來，跟家長說『入選送件』就好，別說得像已經得獎了。",
+        fb: "雖然晚了一步，你還是補問了同意，也問到了分享時該注意的事。" },
+      { g: "none", t: "謝謝，我先回去忙了。",
+        react: "嗯，快回去吧。", fb: "" }
+    ];
+    const mode = c => c.photo === "sneak" ? "sneak" : c.drawing ? "seen" : "fresh";
 
     function art() {
       const c = clues();
       if (!c.artOpen) return artOpen();
-      if (!c.artAsk || c.artAsk === "none") return artAsk(true);
+      const open = !c.artAsk || c.artAsk === "none";
+      if (open && c.photo === "sneak") return artSneakAsk(true);
+      if (open && !c.photo) return artAsk(true);
       root.innerHTML = `<div class="passage">
         <p class="narr">林老師把最後一疊畫作收進大夾子裡。</p>
-        ${lin(c.photo ? "照片拍好了嗎？快回去忙吧，別太晚下班。" : "畫就在我桌上，拍完記得放回原位喔。")}
+        ${lin(c.photo === "late" ? "照片的事，下次先問一聲就好。快回去忙吧，別太晚下班。"
+          : c.photo ? "照片拍好了嗎？快回去忙吧，別太晚下班。" : "畫就在我桌上，拍完記得放回原位喔。")}
         ${back}</div>`;
     }
 
     function artOpen() {
-      root.innerHTML = `<div class="passage">
-        <p class="narr">辦公室裡只剩美術科的林老師還沒走。她正把一疊畫作收進大夾子裡，抬頭看到你。</p>
-        ${lin("咦，還沒下班啊？")}
+      const m = mode(clues());
+      const intro = {
+        fresh: `<p class="narr">辦公室裡只剩美術科的林老師還沒走。她正把一疊畫作收進大夾子裡，抬頭看到你。</p>${lin("咦，還沒下班啊？")}`,
+        seen: `<p class="narr">辦公室裡只剩美術科的林老師還沒走。她正把一疊畫作收進大夾子裡，看到你剛從她桌邊走過來。</p>${lin("你剛剛在看小晴那張畫喔？")}`,
+        sneak: `<p class="narr">林老師把一疊畫作收進大夾子裡，又看了一眼桌上那張畫，再看看你。</p>${lin("……剛剛那張，你拍起來了？")}`
+      }[m];
+      const opts = { fresh: OPEN, seen: OPEN_SEEN, sneak: OPEN_SNEAK }[m];
+      root.innerHTML = `<div class="passage">${intro}
         <p>你想怎麼開口？</p>
-        <div class="opts">${OPEN.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
+        <div class="opts">${opts.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
       root.querySelectorAll(".option").forEach(b => b.onclick = () => {
-        const o = OPEN[+b.dataset.j];
+        const o = opts[+b.dataset.j];
         setClue(c => { c.artOpen = o.g; c.praise = true; });
-        PK.log("pclue_art_open", { g: o.g });
+        PK.log("pclue_art_open", { g: o.g, mode: m });
         root.innerHTML = `<div class="passage">
           <p class="say">「${o.t}」</p>
           ${o.react ? lin(o.react) : ""}
           ${fbk(o.g, o.fb)}
-          ${o.react ? `<p class="narr">林老師想了想，還是指了指桌上那張畫。</p>` : ""}
-          ${lin(PRAISE)}
+          ${o.react && m === "fresh" ? `<p class="narr">林老師想了想，還是指了指桌上那張畫。</p>` : ""}
+          ${o.react && m !== "fresh" && o.g !== "good" ? `<p class="narr">林老師想了想，還是說起了那張畫。</p>` : ""}
+          ${lin(m === "fresh" ? PRAISE : PRAISE_SEEN)}
           <div class="choices"><button class="link" id="next">繼續 →</button></div></div>`;
-        document.getElementById("next").onclick = () => artAsk(false);
+        document.getElementById("next").onclick = () => m === "sneak" ? artSneakAsk(false) : artAsk(false);
+      });
+    }
+
+    // Photo already taken without asking: the visitor can still ask afterwards.
+    function artSneakAsk(again) {
+      root.innerHTML = `<div class="passage">
+        ${again ? lin("還有什麼事嗎？") : `<p class="narr">你想起手機裡那張還沒問過的照片。</p>`}
+        <div class="opts">${ASK_SNEAK.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
+      root.querySelectorAll(".option").forEach(b => b.onclick = () => {
+        const o = ASK_SNEAK[+b.dataset.j];
+        setClue(c => { c.artAsk = o.g; if (o.g === "good") c.photo = "late"; });
+        PK.log("pclue_art_ask", { g: o.g, after: "sneak" });
+        root.innerHTML = `<div class="passage">
+          <p class="say">「${o.t}」</p>
+          ${lin(o.react)}
+          ${o.fb ? fbk(o.g, o.fb) : ""}${back}</div>`;
       });
     }
 
@@ -128,7 +181,7 @@
       }
       root.innerHTML = `<div class="passage">${head}
         <p class="narr">林老師桌上立著一張水彩畫。夕陽從窗戶斜斜照進空教室，落在桌腳旁的地板上，連窗框的影子都畫出來了。</p>
-        <p class="narr">角落的標籤上，是小晴的名字。</p>
+        ${c.praise ? `<p class="narr">你想起林老師說的：她很會處理光線。現在你看懂了。</p>` : `<p class="narr">角落的標籤上，是小晴的名字。</p>`}
         <div class="choices">
           <button class="link" id="snap">📷 拍下來，晚點傳給媽媽看</button>
           ${allowed ? "" : `<button class="link" id="leave">先不拍</button>`}

@@ -94,6 +94,8 @@
         react: "嗯，快回去吧。", fb: "" }
     ];
     const mode = c => c.photo === "sneak" ? "sneak" : c.drawing ? "seen" : "fresh";
+    // Show options in random order, so the best answer is not always first.
+    const shuffled = a => a.map(o => [Math.random(), o]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 
     function art() {
       const c = clues();
@@ -115,7 +117,7 @@
         seen: `<p class="narr">辦公室裡只剩美術科的林老師還沒走。她正把一疊畫作收進大夾子裡，看到你剛從她桌邊走過來。</p>${lin("你剛剛在看小晴那張畫喔？")}`,
         sneak: `<p class="narr">林老師把一疊畫作收進大夾子裡，又看了一眼桌上那張畫，再看看你。</p>${lin("……剛剛那張，你拍起來了？")}`
       }[m];
-      const opts = { fresh: OPEN, seen: OPEN_SEEN, sneak: OPEN_SNEAK }[m];
+      const opts = shuffled({ fresh: OPEN, seen: OPEN_SEEN, sneak: OPEN_SNEAK }[m]);
       root.innerHTML = `<div class="passage">${intro}
         <p>你想怎麼開口？</p>
         <div class="opts">${opts.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
@@ -152,11 +154,12 @@
     }
 
     function artAsk(again) {
+      const opts = shuffled(ASK);
       root.innerHTML = `<div class="passage">
         ${again ? lin("還有什麼事嗎？") : `<p class="narr">你看向林老師桌上那張畫。</p>`}
-        <div class="opts">${ASK.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
+        <div class="opts">${opts.map((o, j) => `<button class="option" data-j="${j}">${o.t}</button>`).join("")}</div></div>`;
       root.querySelectorAll(".option").forEach(b => b.onclick = () => {
-        const o = ASK[+b.dataset.j];
+        const o = opts[+b.dataset.j];
         setClue(c => { c.artAsk = o.g; });
         PK.log("pclue_art_ask", { g: o.g });
         root.innerHTML = `<div class="passage">
@@ -229,11 +232,9 @@
             <dt>母</dt><dd>管珍妍｜醫院護理師（輪班）</dd>
             <dt>父</dt><dd>在外縣市工作，週末返家</dd>
             <dt>聯絡方式</dt><dd>LINE（<b>上班時無法接聽電話</b>）</dd>
-            <dt>興趣（自填）</dt><dd class="hand"><s>畫畫</s>　看書</dd>
             <dt>家訪紀錄</dt><dd>8/28 家訪（七年級導師）：母親獨力照顧兩個孩子，非常重視課業。提到自己當年半工半讀才考上護校，「不希望孩子以後跟我一樣辛苦」。</dd>
           </dl>
         </div>
-        <p class="narr">「畫畫」兩個字被劃掉了，筆跡是小晴的。</p>
         <p class="narr">你把資料卡放回去。媽媽的那些堅持，好像有了來處。</p>
         ${back}</div>`;
     }

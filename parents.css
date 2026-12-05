@@ -162,6 +162,14 @@ table.cmp tr.pick { background: #ecfaf1; }
 .card .hint { color: #ffcf66; }
 .bub:has(img.photo) { padding: 0; background: none; }
 .card .legend2 { color: #8f98a6; font-size: 14px; margin-top: -0.6em; }
+/* clue checklist before LINE opens */
+.checks { background: #1d2129; border: 1px solid #2e3440; border-radius: 10px; padding: 0.7em 1em; margin: 0 0 1em; }
+.chk { display: flex; gap: 0.7em; align-items: flex-start; padding: 0.35em 0; color: #8f98a6; }
+.chk input { width: 20px; height: 20px; margin-top: 0.3em; accent-color: #06a85a; flex: none; }
+.chk b { display: block; font-weight: 600; }
+.chk small { display: block; font-size: 13px; }
+.chk.on { color: #e9ecf1; }
+.chk.on small { color: #6fd39a; }
 
 /* LINE-style stickers: no bubble, a big character with a hand-lettered caption */
 .bub.sticker, .row.me .bub.sticker { background: none; padding: 0; }

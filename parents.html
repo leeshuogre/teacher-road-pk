@@ -107,7 +107,7 @@
   ];
 
   // ---------- options unlocked by exploring the office (parents-clue.html) ----------
-  // 📎 marks them in the UI. Ideas: the painting is real good news, but in the
+  // Not marked in the UI (clip: true only for the records). Ideas: the painting is real good news, but in the
   // FIRST message it reads as taking the child's side; it lands best in round 3,
   // when Mom herself says "I'm not against her drawing...".
   const CLIP_COMPOSE = { g: "ok", clip: true, t: "小晴的畫這次入選了區美展的送件，美術老師很稱讚她。",
@@ -120,20 +120,30 @@
     const c = PK.load().pclues || {};
     if ((c.drawing || c.praise) && !SLOTS[1].opts.includes(CLIP_COMPOSE)) SLOTS[1].opts.splice(2, 0, CLIP_COMPOSE);
     if (c.file && !ROUNDS[0].opts.includes(CLIP_R1)) ROUNDS[0].opts.push(CLIP_R1);
+    // A photo of the painting, once taken, has to be sent: it replaces the plain
+    // "let's meet, the three of us" answer, so the only good ending sends it.
     if (c.photo && !ROUNDS[2].opts.includes(CLIP_R3)) {
       if (c.photo === "sneak") CLIP_R3.fb += "<br>不過，這張照片你沒先問過林老師。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。";
+      ROUNDS[2].opts = ROUNDS[2].opts.filter(o => o.g !== "good");
       ROUNDS[2].opts.push(CLIP_R3);
     }
     return c;
   }
-  const clipTag = o => o.clip ? `<span class="clip">📎</span>` : "";
+  // Random order, so the best answer is not always first. Done once per visit,
+  // before any pick (picks/tried keep indexes into these arrays).
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  function shuffleAll() {
+    SLOTS.forEach(s => shuffle(s.opts));
+    ROUNDS.forEach(r => shuffle(r.opts));
+    shuffle(DECISIONS);
+  }
+  const clipTag = () => "";
 
   // ---------- interaction 3: group triage ----------
   // No right answers here: each note lays out what to weigh, not what to pick.
   const BINS = [
     { id: "now", label: "🔴 今晚先回" },
     { id: "tmr", label: "🟡 明天上班再處理" },
-    { id: "pm",  label: "🔵 改私訊個別處理" },
     { id: "read", label: "⚪ 已讀就好" }
   ];
   const GMSGS = [
@@ -143,7 +153,7 @@
     { id: "phone", who: "阿哲爸爸", av: "哲", color: "#3f7fbf", mention: true,
       t: "@導師 我家阿哲今天手機被沒收，請問學校規定可以這樣嗎？其他同學也都有帶啊。",
       plus: "＋1「我也想知道」× 9",
-      note: "一位家長公開 @你，另外九位在旁邊看。在群組回，說明的是全班的規定，卻很容易變成公開辯論；私訊能談個別狀況，其他家長卻看不到你的回應。" },
+      note: "一位家長公開 @你，另外九位在旁邊看。今晚就在群組回，說明的是全班的規定，卻很容易變成公開辯論；明天再回，可以先了解阿哲的狀況，再決定要在群組說明，還是私下跟爸爸談。" },
     { id: "score", who: "宥廷爸爸", av: "廷", color: "#5b8c5a",
       t: "段考成績什麼時候公布？我家孩子說英文好像算錯分數。",
       note: "成績牽涉到個人資料，也得先查過考卷才能回答。家長想早點知道，你也需要時間確認，回覆的時間和管道各有取捨。" },
@@ -259,36 +269,44 @@
     prep();
   }
 
-  // Sticky note on the monitor: what could you find out before contacting a parent?
+  // Checklist before LINE opens: have you found enough to contact a parent?
+  // The two items are ticked by what the visitor found in the office
+  // (parents-clue.html). With neither, LINE stays closed.
   function prep() {
     const c = PK.load().pclues || {};
     const good = !!(c.drawing || c.praise), home = !!c.file;
-    const box = ok => ok ? "☑" : "☐";
+    const item = (ok, t, how) => `<label class="chk ${ok ? "on" : ""}"><input type="checkbox" disabled ${ok ? "checked" : ""}>
+      <span><b>${t}</b><small>${ok ? how : "還沒找到"}</small></span></label>`;
+    const n = (good ? 1 : 0) + (home ? 1 : 0);
     $("card").innerHTML = `
       <p class="narr2">你坐到電腦前，打開螢幕。還記得你答應小晴的事：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
-      <p class="legend2">（前情寫在辦公室後牆的佈告欄上。）</p>
-      <div class="sticky">
-        <b>聯絡家長前，先想想：</b>
-        <p>${box(good)} 這孩子最近有什麼值得肯定的地方？</p>
-        <p>${box(home)} 我對她家裡的狀況了解多少？</p>
+      <p class="say">聯絡小晴媽媽之前，你蒐集到足夠的線索了嗎？</p>
+      <div class="checks">
+        ${item(good, "小晴值得肯定的地方", c.praise ? "林老師說了她的畫" : "看到了她的畫")}
+        ${item(home, "她家裡的狀況", "看過學生資料卡")}
+        ${c.photo ? `<p class="legend2" style="margin:0.4em 0 0">📷 手機裡有一張小晴作品的照片。</p>` : ""}
       </div>
-      <p class="narr2">螢幕邊框上貼著一張你自己寫的便利貼。</p>
-      ${good && home
-        ? `<p>功課做好了。打開 LINE 吧。</p>
+      ${n === 2
+        ? `<p>兩項都掌握了。可以聯絡媽媽了。</p>
            <div class="btns"><button class="btn" id="open">打開 LINE</button></div>`
-        : `<p>${good || home ? "還有一題沒有答案。" : "這兩題，你現在答得出來嗎？"}辦公室裡也許有些線索：同事、檔案、桌上的東西……</p>
-           <div class="btns"><button class="btn" id="look">先在辦公室找找</button><button class="btn ghost" id="open">直接打開 LINE</button></div>`}`;
-    $("open").onclick = startLine;
+        : n === 1
+        ? `<p>還有一項沒找到。可以再找找，也可以就這樣聯絡媽媽。</p>
+           <div class="btns"><button class="btn" id="look">再去找找</button><button class="btn ghost" id="open">就這樣打開 LINE</button></div>`
+        : `<p>你對小晴和她的家，好像還什麼都不知道。這樣聯絡家長，只能從成績和聯絡簿談起。先在辦公室找找線索吧：同事、檔案、桌上的東西……</p>
+           <div class="btns"><button class="btn" id="look">先去找線索</button></div>`}`;
+    const op = $("open");
+    if (op) op.onclick = startLine;
     const lk = $("look");
     if (lk) lk.onclick = () => {
-      PK.log("parents_prep_look", {});
+      PK.log("parents_prep_look", { n });
       $("card").innerHTML = `<p class="narr2">你站起來，伸了伸腰。</p>
-        <p class="hint">關掉這個視窗，在辦公室裡走走看。找到的東西會記在你心裡，回來時便利貼會打勾。</p>`;
+        <p class="hint">關掉這個視窗，在辦公室裡找找看（🔍）。找到的線索，回到座位時會自動打勾。</p>`;
     };
   }
 
   function startLine() {
     const c = applyClues();
+    shuffleAll();
     $("overlay").hidden = true;
     primeSpeech();
     rec(p => {
@@ -341,7 +359,6 @@
       ${blocked || ""}
       <div class="tabs">${SLOTS.map((x, i) => `<button data-i="${i}" class="${i === slotCur ? "cur" : ""} ${picks[i] !== null ? "set" : ""}">${i + 1}. ${x.title}</button>`).join("")}</div>
       ${s.opts.map((o, j) => `<button class="opt ${picks[slotCur] === j ? "pick" : ""}" data-j="${j}">${clipTag(o)}${esc(o.label || o.t)}</button>`).join("")}
-      ${s.opts.some(o => o.clip) ? `<p class="legend">📎 = 你在辦公室找到的資料</p>` : ""}
       <div class="btns"><button class="btn" id="send" ${done ? "" : "disabled"}>送出</button></div>`);
     dock.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { slotCur = +b.dataset.i; compose(); });
     dock.querySelectorAll(".opt").forEach(b => b.onclick = () => {
@@ -461,7 +478,7 @@
       ${Object.entries(MEDIA).map(([kk, m]) => `<tr class="${kk === k ? "pick" : ""}"><td>${m.ic} ${m.label.replace(/^(傳|直接)/, "")}</td><td>${m.pro}</td><td>${m.con}</td></tr>`).join("")}
       </table>
       <p class="legend">小提醒：當對方情緒正激動時，「聲音」通常比「文字」更能傳遞善意。</p>
-      ${(PK.load().pclues || {}).file ? `<p class="legend">📎 資料卡上寫著：媽媽<b>上班時無法接電話</b>，習慣用 LINE。她現在應該剛下班——真要打電話，先傳一句「方便通話嗎？」會更周到。</p>` : ""}
+      ${(PK.load().pclues || {}).file ? `<p class="legend">📋 資料卡上寫著：媽媽<b>上班時無法接電話</b>，習慣用 LINE。她現在應該剛下班——真要打電話，先傳一句「方便通話嗎？」會更周到。</p>` : ""}
       <div class="btns"><button class="btn" id="keep">就用${MEDIA[k].label.replace(/^(傳|直接)/, "")}</button><button class="btn ghost" id="swap">換一種方式</button></div>`);
     $("keep").onclick = () => startRounds(k);
     $("swap").onclick = () => chooseMedium(k);
@@ -492,7 +509,7 @@
     const R = ROUNDS[round];
     setDock(`<h4>${R.ask}</h4>
       ${R.opts.map((o, j) => `<button class="opt" data-j="${j}" ${tried.includes(j) ? "disabled" : ""}>${clipTag(o)}${o.photo ? "［🖼 傳送照片］" : ""}${esc(o.t)}</button>`).join("")}
-      ${R.opts.some(o => o.clip) ? `<p class="legend">📎 = 你在辦公室找到的資料</p>` : ""}`);
+`);
     dock.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.j, tried));
   }
 
@@ -602,7 +619,7 @@
   function triDock() {
     const n = Object.keys(tri).length;
     setDock(`<h4>展間互動 3｜這些訊息，你打算怎麼處理？</h4>
-      <p class="legend">在每則訊息下面點一個分類：🔴 今晚先回／🟡 明天上班再處理／🔵 不在群組回，改私訊個別處理／⚪ 已讀就好</p>
+      <p class="legend">在每則訊息下面點一個分類：🔴 今晚先回／🟡 明天上班再處理／⚪ 已讀就好</p>
       <div class="btns"><button class="btn" id="tdone" ${n < GMSGS.length ? "disabled" : ""}>分類好了（${n} / ${GMSGS.length}）</button></div>`);
     $("tdone").onclick = triResult;
   }
@@ -626,7 +643,6 @@
       <p>你把 <b>${now}</b> 則放在「今晚先回」。放得越多，你越晚下班；放得越少，就有越多家長要等到明天。每位老師都得找到自己的界線。往上捲，可以看看每則訊息值得考慮的地方。</p>`);
     await wait(2600);
     setClock("18:50");
-    row({ who: "柏翰爸爸", av: "翰", color: "#34495e", html: `<span class="mention">@導師</span> 老師都不回訊息的嗎？都快七點了。` });
     setDock(`<p class="q">已經 18:50 了。你會……</p>
       ${DECISIONS.map((d, j) => `<button class="opt" data-j="${j}">${d.t}</button>`).join("")}`);
     dock.querySelectorAll(".opt").forEach(b => b.onclick = () => decide(DECISIONS[+b.dataset.j]));

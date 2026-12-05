@@ -103,7 +103,7 @@
         `；你用 ${MEDIA[p.medium] || "—"} 回覆` + (media.length > 1 ? `（中途換了 ${media.length - 1} 次方式）` : "");
       const tr = Object.values(p.triage || {});
       const tn = k => tr.filter(x => x === k).length;
-      const line = `6 則訊息：今晚先回 ${tn("now")}、明天處理 ${tn("tmr")}、改私訊 ${tn("pm")}、已讀 ${tn("read")}；最後選擇「${DEC[p.decision] || "—"}」`;
+      const line = `6 則訊息：今晚先回 ${tn("now")}、明天處理 ${tn("tmr")}、已讀 ${tn("read")}；最後選擇「${DEC[p.decision] || "—"}」`;
       return { say, calm, line };
     }
 
@@ -117,7 +117,7 @@
       if (c.photo === "asked") lines.push("你先問過林老師，才拍下小晴的作品，尊重了同事，也尊重了學生。");
       if (c.photo === "late") lines.push("你一開始沒問就拍了小晴的作品，但事後向林老師道歉，也補問了同意。下次記得先問。");
       if (c.photo === "sneak") lines.push("你沒先問過林老師，就拍下了小晴的作品。學生的作品要給別人看，最好先經過指導老師（和學生）的同意。");
-      return `<p>📎 聯絡前的準備</p><ul class="prep">${lines.map(l => `<li>${l}</li>`).join("")}</ul>`;
+      return `<p>📋 聯絡前的準備</p><ul class="prep">${lines.map(l => `<li>${l}</li>`).join("")}</ul>`;
     }
 
     const MOM_MSG = "老師不好意思，這個時間還打擾您。我剛下班回到家，晴晴拿了一本素描本給我看，我才知道她畫了這麼多……下週三之前，可以先打個電話跟您聊聊嗎？";

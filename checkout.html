@@ -69,10 +69,9 @@
     const QS = [
       { key: "say",  t: "我在說明小晴的狀況時，說得清楚，也沒有違背對她的承諾。" },
       { key: "calm", t: "我先接住了媽媽的情緒，才和她討論問題。" },
-      { key: "line", t: "面對群組訊息，我分得出輕重緩急，也守住了自己的界線。" }
+      { key: "line", t: "面對群組訊息，我分得出輕重緩急。" }
     ];
     const MEDIA = { voice: "🎙 語音", text: "⌨ 文字", phone: "📞 電話" };
-    const DEC = { best: "回完急的、發群組公告就下班", all: "把訊息全部回完再下班", leave: "先下班，訊息明天再處理" };
 
     const root = document.getElementById("root");
     const self = {};
@@ -84,9 +83,8 @@
       const say = cf.length ? cf.reduce((a, x) => a + g[x], 0) / cf.length : 0;
       const rs = p.rounds || [];
       const calm = rs.length ? rs.reduce((a, r) => a + g[r.first], 0) / 3 : 0;
-      // Triage has no right answers, so the boundary score comes from the final decision only.
-      const line = p.decision === "best" ? 1 : p.decision ? 0.5 : 0;
-      return { say, calm, line };
+      // Triage is not scored (no right answers); only shown for comparison.
+      return { say, calm, line: null };
     }
     const toStars = v => Math.max(1, Math.round(v * 5));
 
@@ -103,7 +101,7 @@
         `；你用 ${MEDIA[p.medium] || "—"} 回覆` + (media.length > 1 ? `（中途換了 ${media.length - 1} 次方式）` : "");
       const tr = Object.values(p.triage || {});
       const tn = k => tr.filter(x => x === k).length;
-      const line = `6 則訊息：今晚先回 ${tn("now")}、明天處理 ${tn("tmr")}、已讀 ${tn("read")}；最後選擇「${DEC[p.decision] || "—"}」`;
+      const line = `6 則訊息：今晚先回 ${tn("now")}、明天處理 ${tn("tmr")}、已讀 ${tn("read")}（這部分不計分）`;
       return { say, calm, line };
     }
 
@@ -235,17 +233,17 @@
       const off = p.offline || {};
       const leftAt = p.punch || "19:05";
       const pr = parts(p), dt = detail(p);
-      const index = Math.round(pr.say * 30 + pr.calm * 40 + pr.line * 30);
+      const index = Math.round(pr.say * 40 + pr.calm * 60);
       PK.update(s => { s.parents.selfEval = { ...self }; s.parents.index = index; });
       PK.log("parents_selfeval", { self: { ...self }, index });
       const star = n => "★".repeat(n) + "☆".repeat(5 - n);
-      const gap = (mine, real) => mine - real >= 2 ? "你給自己的分數，比實際的選擇高了一些。"
+      const gap = (mine, real) => real === null ? "" : mine - real >= 2 ? "你給自己的分數，比實際的選擇高了一些。"
         : real - mine >= 2 ? "你做得比自己以為的還要好。" : "";
       root.innerHTML = `<div class="passage">
         <div class="card">離開辦公室　<b>${leftAt}</b>${off.choice === "reply" ? `　電話講完　<b>${addMin(leftAt, off.minutes)}</b>` : ""}</div>
         <table class="cmp">
           <tr><th></th><th>你的自評</th><th>你的實際選擇</th></tr>
-          ${QS.map((q, i) => { const real = toStars(pr[q.key]); return `<tr><td>${["說明問題", "安撫情緒", "輕重緩急"][i]}</td>
+          ${QS.map((q, i) => { const real = pr[q.key] === null ? null : toStars(pr[q.key]); return `<tr><td>${["說明問題", "安撫情緒", "輕重緩急"][i]}</td>
             <td class="st">${star(self[q.key])}</td>
             <td>${dt[q.key]}<span class="gap">${gap(self[q.key], real)}</span></td></tr>`; }).join("")}
         </table>

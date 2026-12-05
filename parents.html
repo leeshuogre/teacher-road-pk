@@ -135,7 +135,6 @@
   function shuffleAll() {
     SLOTS.forEach(s => shuffle(s.opts));
     ROUNDS.forEach(r => shuffle(r.opts));
-    shuffle(DECISIONS);
   }
   const clipTag = () => "";
 
@@ -149,26 +148,34 @@
   const GMSGS = [
     { id: "hurt", who: "品睿媽媽", av: "睿", color: "#d9822b",
       t: "孩子說今天體育課被同學推倒，膝蓋流血，現在整個腫起來了。老師知道這件事嗎？",
+      tip: "較適做法：今晚先回一句關心，讓家長知道你放在心上；明天一早再向體育老師和學務處了解經過。",
       note: "學生受傷，家長最想知道的是：老師知不知道、有沒有放在心上。今晚回一句關心，和明天一早了解後再回，家長等待的心情會很不一樣。" },
     { id: "phone", who: "阿哲爸爸", av: "哲", color: "#3f7fbf", mention: true,
       t: "@導師 我家阿哲今天手機被沒收，請問學校規定可以這樣嗎？其他同學也都有帶啊。",
       plus: "＋1「我也想知道」× 9",
+      tip: "較適做法：不在群組公開討論。明天先了解阿哲的狀況，再私下跟爸爸說明規定；需要的話，再在群組統一說明班規。",
       note: "一位家長公開 @你，另外九位在旁邊看。今晚就在群組回，說明的是全班的規定，卻很容易變成公開辯論；明天再回，可以先了解阿哲的狀況，再決定要在群組說明，還是私下跟爸爸談。" },
     { id: "score", who: "宥廷爸爸", av: "廷", color: "#5b8c5a",
       t: "段考成績什麼時候公布？我家孩子說英文好像算錯分數。",
+      tip: "較適做法：明天查過考卷再回。成績是個人資料，確認後個別回覆家長就好。",
       note: "成績牽涉到個人資料，也得先查過考卷才能回答。家長想早點知道，你也需要時間確認，回覆的時間和管道各有取捨。" },
     { id: "allergy", who: "語彤媽媽", av: "彤", color: "#9b59b6",
       t: "我家小孩對花生過敏，明天午餐菜單上有花生豆花，可以幫忙換嗎？",
+      tip: "較適做法：今晚先回「收到，我明天一早聯絡午餐承辦」，讓家長安心；確定換餐後再回報。",
       note: "事關健康，但明天中午才會吃到。今晚先回一句「收到」能讓家長安心；也有老師會選擇明天一早聯絡午餐承辦，確定了再回。" },
     { id: "trip", who: "承恩媽媽", av: "恩", color: "#c0392b",
       t: "下週校外教學要帶健保卡嗎？",
       reply: { who: "家長會長 佩君", av: "佩", color: "#16a085", t: "要喔～通知單上有寫 😊" },
+      tip: "較適做法：已經有家長正確回答了，已讀就好；想讓答案更可靠，也可以補一句「是的，請記得帶」。",
       note: "已經有家長回答了。你可以已讀就好，也可以補一句確認，讓答案更有依據——差別在於你想在群組裡扮演什麼角色。" },
     { id: "article", who: "欣妤媽媽", av: "妤", color: "#e67e22",
       t: "老師辛苦了～分享一篇好文章《讓孩子贏在起跑點的 10 個習慣》",
+      tip: "較適做法：已讀就好，或按個讚。不必每則都回，家長才不會期待你隨時在線上。",
       note: "善意的分享。已讀、按個讚或回句謝謝都可以；只是每則都回，家長也會習慣你隨時在線上。" }
   ];
-  const DECISIONS = [
+  // (v5: the "it's 18:50, what now?" decision was removed - after triage the
+  //  teacher simply leaves; the late message comes as they walk out the door.)
+  const DECISIONS_UNUSED = [
     { id: "best", g: "good", t: "回完急的、發一則群組公告，就下班", punch: "19:05",
       fb: "守住界線也是專業的一部分：讓家長知道你什麼時候會回覆，比隨時待命更能長久。" },
     { id: "all", g: "ok", t: "留下來把每一則訊息都回完，再下班", punch: "21:30",
@@ -633,36 +640,27 @@
       t.querySelectorAll("button").forEach(x => x.disabled = true);
       const v = document.createElement("div");
       v.className = "verdict";
-      v.innerHTML = `<b>你的選擇：${BINS.find(x => x.id === b).label}</b><br>${m.note}`;
+      v.innerHTML = `<b>你的選擇：${BINS.find(x => x.id === b).label}</b><br>${m.note}<br><span class="tip">${m.tip}</span>`;
       t.after(v);
     });
     rec(p => { p.triage = { ...tri }; });
     PK.log("parents_triage", count);
     const now = count.now || 0;
-    setDock(`<p class="q">這一題沒有標準答案。</p>
-      <p>你把 <b>${now}</b> 則放在「今晚先回」。放得越多，你越晚下班；放得越少，就有越多家長要等到明天。每位老師都得找到自己的界線。往上捲，可以看看每則訊息值得考慮的地方。</p>`);
-    await wait(2600);
-    setClock("18:50");
-    setDock(`<p class="q">已經 18:50 了。你會……</p>
-      ${DECISIONS.map((d, j) => `<button class="opt" data-j="${j}">${d.t}</button>`).join("")}`);
-    dock.querySelectorAll(".opt").forEach(b => b.onclick = () => decide(DECISIONS[+b.dataset.j]));
-  }
-
-  async function decide(d) {
-    setDock("");
-    if (d.id === "best") {
-      sys("（你先私訊了品睿媽媽，關心孩子的傷勢，也約好明天一早向體育老師和學務處了解。）", "narr");
-      await wait(1200);
-      row({ me: true, read: true, html: "各位家長晚安，訊息都有看到了。個別孩子的狀況，我會私訊或電話和您聯繫；一般事務會在明天上班時間統一回覆。謝謝大家體諒。" });
-    } else {
-      sys(d.story, "narr");
-    }
-    await wait(1200);
-    rec(p => { p.decision = d.id; p.punch = d.punch; p.done = true; });
-    PK.log("parents_decision", { id: d.id });
-    setDock(`${fbBox(d.g, d.fb)}
-      <p class="q">你關掉電腦。走廊的燈已經暗了一半。</p>
-      <p class="hint">關掉這個視窗，收好東西，從<b>辦公室的門</b>離開下班。</p>`);
+    setDock(`<p class="q">分類沒有對錯，但有些訊息比較適合先處理。</p>
+      <p>你把 <b>${now}</b> 則放在「今晚先回」。往上捲，每則訊息下面都有值得考慮的地方和較適的做法。</p>
+      <div class="btns"><button class="btn" id="fin">回完今晚要回的訊息</button></div>`);
+    $("fin").onclick = async () => {
+      setDock("");
+      // Each "reply tonight" message takes a few minutes.
+      const leave = 18 * 60 + 44 + now * 7;
+      if (now) sys(`（你一則一則回了今晚要回的 ${now} 則訊息。）`, "narr");
+      await wait(900);
+      setClock(leave);
+      rec(p => { p.punch = hhmm(leave); p.done = true; });
+      PK.log("parents_done", { now, leave: hhmm(leave) });
+      setDock(`<p class="q">現在是 ${hhmm(leave)}。你關掉電腦，走廊的燈已經暗了一半。</p>
+        <p class="hint">關掉這個視窗，收好東西，從<b>辦公室的門</b>離開下班。</p>`);
+    };
   }
 
   // ================================================================

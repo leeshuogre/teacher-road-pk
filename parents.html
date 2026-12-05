@@ -568,10 +568,10 @@
   function sendPhoto(c) {
     return new Promise(done => {
       setDock(`<p class="q">媽媽問你：「她……真的很喜歡畫畫，對吧？」</p>
-        <p class="legend">你想起手機裡那張照片。要傳給媽媽看嗎？（點一下照片，就能傳送）</p>
+        <p class="legend">你想起手機裡那張照片。要傳給媽媽看嗎？</p>
         <div class="album"><span class="alb-t">📷 相簿</span>
-          <button class="pic" id="pic" aria-label="小晴的水彩畫〈放學後〉"><img src="img/painting.png" alt=""></button></div>
-        <div class="btns"><button class="btn" id="psend" disabled>傳送照片</button><button class="btn ghost" id="pskip">不傳照片，直接回覆</button></div>`);
+          <button class="pic on" id="pic" aria-label="小晴的水彩畫〈放學後〉"><img src="img/painting.png" alt=""></button></div>
+        <div class="btns"><button class="btn" id="psend">傳送照片</button><button class="btn ghost" id="pskip">不傳照片，直接回覆</button></div>`);
       $("pskip").onclick = async () => {
         setDock("");
         rec(p => { p.sentPhoto = false; });

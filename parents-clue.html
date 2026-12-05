@@ -217,20 +217,30 @@
         const n = Math.floor(ctx.sampleRate * 0.12);
         const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
         for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const out = ctx.createDynamicsCompressor(); out.connect(ctx.destination);
+        // Crisp noise snap: high-passed, very short decay.
         const click = (at, freq, vol, len) => {
           const src = ctx.createBufferSource(); src.buffer = buf;
-          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 1.2;
+          const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+          const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = freq; bp.Q.value = 2.2;
           const g = ctx.createGain(), t = ctx.currentTime + at;
           g.gain.setValueAtTime(0, t);
-          g.gain.linearRampToValueAtTime(vol, t + 0.002);
+          g.gain.linearRampToValueAtTime(vol, t + 0.001);
           g.gain.exponentialRampToValueAtTime(0.001, t + len);
-          src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+          src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(out);
           src.start(t); src.stop(t + len + 0.02);
         };
-        click(0.02, 2600, 0.9, 0.035);   // "ka"
-        click(0.02, 900, 0.5, 0.03);
-        click(0.10, 3400, 1.0, 0.05);    // "chak"
-        click(0.10, 1300, 0.6, 0.045);
+        // Tiny metallic "tick" on top of each snap.
+        const tick = (at, freq, vol) => {
+          const o = ctx.createOscillator(); o.type = "triangle"; o.frequency.value = freq;
+          const g = ctx.createGain(), t = ctx.currentTime + at;
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.012);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(t + 0.02);
+        };
+        click(0.02, 5200, 1.6, 0.018); tick(0.02, 4300, 0.25);  // "ka"
+        click(0.095, 6400, 1.9, 0.026); tick(0.095, 5100, 0.3); // "chak"
         setTimeout(() => ctx.close(), 600);
       } catch (e) {}
     }

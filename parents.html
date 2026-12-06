@@ -396,8 +396,7 @@
     side.momPv = "語音訊息";
     drawSide();
     scroll();
-    setDock(`<p class="q">媽媽回了一則語音訊息。先聽聽看她說了什麼。</p>
-      <p class="legend">（展場比較吵的話，可以點「顯示文字」。）</p>`);
+    setDock(`<p class="q">媽媽回了一則語音訊息。先聽聽看她說了什麼。</p>`);
     let heard = false;
     const ready = () => {
       if (heard) return;
@@ -414,6 +413,20 @@
 
   let momAudio = null;
   function primeSpeech() { try { speechSynthesis.getVoices(); } catch (e) {} }
+  // The recording is quiet (peak ~0.38): play it through Web Audio with a gain
+  // boost and a limiter. If Web Audio fails, the element still plays as is.
+  const MOM_GAIN = 2.4;
+  function boostMom(el) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaElementSource(el);
+      const g = ctx.createGain(); g.gain.value = MOM_GAIN;
+      const lim = ctx.createDynamicsCompressor();
+      lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.1;
+      src.connect(g); g.connect(lim); lim.connect(ctx.destination);
+      el.addEventListener("play", () => ctx.resume());
+    } catch (e) {}
+  }
   function playMom() {
     const box = $("mv");
     const stop = () => { box.classList.remove("on"); $("mvPlay").textContent = "▶"; };
@@ -423,7 +436,10 @@
       return stop();
     }
     box.classList.add("on"); $("mvPlay").textContent = "❚❚";
-    momAudio = momAudio || new Audio(MOM_AUDIO);
+    if (!momAudio) {
+      momAudio = new Audio(MOM_AUDIO);
+      boostMom(momAudio);
+    }
     momAudio.onended = stop;
     momAudio.onloadedmetadata = () => { const d = Math.round(momAudio.duration); $("mvDur").textContent = `${Math.floor(d / 60)}:${String(d % 60).padStart(2, "0")}`; };
     momAudio.currentTime = 0;

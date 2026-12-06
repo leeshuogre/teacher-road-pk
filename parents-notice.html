@@ -50,7 +50,7 @@
     const s = PK.load();
     const fromPK = STORY.bDone(s);
     document.getElementById("story").innerHTML = fromPK ? `
-      <p class="narr">最後一節的下課鐘響了。改完最後一疊作業，你回到辦公室。同事們大多下班了，只剩美術科的林老師還在收拾作品。</p>
+      <p class="narr">最後一節的下課鐘響了。改完最後一疊作業，你回到辦公室準備聯絡小晴媽媽。同事們大多下班了，只剩美術科的林老師還在收拾作品。</p>
       <p class="narr">你想起早上小晴說的話：</p>
       <p class="say">「……好。可是老師，我媽很兇喔。」</p>
       <p>你答應過她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>` : `
@@ -58,7 +58,7 @@
       <p class="narr">今天早上，班上的小晴遲遲不肯交聯絡簿。上面是媽媽的留言：</p>
       <img class="note" src="img/contact-note.png" alt="家長留言：晴晴這次段考又退步了，請老師在學校多督促她把心思放在課業上。她說想去上什麼週末的畫畫課，我們不會同意，也請老師不要鼓勵她。">
       <p class="narr">小晴偷偷告訴你，她很想學畫畫，卻不敢跟爸媽說。你答應她：<strong>不會把她說的話直接告訴爸媽，但會試著和爸媽聊聊。</strong></p>
-      <p class="narr">放學後，同事們大多下班了，只剩美術科的林老師還在收拾作品。你回到辦公室。</p>`;
+      <p class="narr">放學後，同事們大多下班了，只剩美術科的林老師還在收拾作品。你回到辦公室準備聯絡小晴媽媽。</p>`;
 
     document.getElementById("restart").onclick = function () {
       PK.reset();

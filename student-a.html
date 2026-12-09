@@ -146,7 +146,7 @@
           ${right
             ? (done
                 ? `<p class="result-good">你也已經在小宇的座位旁找到證據了。</p>`
-                : `<p>不過，這還只是你的推測。關掉這個視窗，到<strong>小宇的座位附近</strong>找找看，有沒有<strong>屬於他的東西</strong>能證明這一點。</p>`)
+                : `<p>不過，這還只是你的推測。關掉這個視窗，到<strong>小宇的座位附近</strong>找找看，有沒有<strong>屬於他的東西</strong>能證明這一點。<br>可疑的物品上會有 <img src="img/investigate-white.png" alt="放大鏡" style="width:1.5em;height:1.5em;border-radius:4px;vertical-align:-0.4em;margin:0 2px"> 圖示，點它就能查看。</p>`)
             : `<p class="hint">再選一次看看。</p>`}
           <div class="choices">
             ${right ? "" : `<button class="link" id="retry">重新選擇</button>`}

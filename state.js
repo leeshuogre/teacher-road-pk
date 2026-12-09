@@ -119,8 +119,7 @@ const STORY = {
 
   bellScreen(lead) {
     return `<p class="bell">🔔 噹——噹——噹——噹——</p>
-      <p class="narr">${lead}</p>
-      <button class="ghost" onclick="playSchoolBell()">🔁 再聽一次鐘聲</button>`;
+      <p class="narr">${lead}</p>`;
   }
 };
 

@@ -15,6 +15,9 @@
     .pin.l { left: 18px; } .pin.r { right: 18px; }
     h1 { color: #b3201a; font-size: clamp(28px, 6vw, 60px); margin: 0 0 0.4em; padding-bottom: 0.35em; border-bottom: 5px solid #c0261d; }
     p { color: #1e2430; font-weight: 700; font-size: clamp(24px, 5vw, 50px); line-height: 1.6; margin: 0.25em 0; }
+    /* same look as the student marker in CC: black disc, white ? */
+    .qmark { display: inline-block; width: 1.15em; height: 1.15em; line-height: 1.15em; border-radius: 50%;
+             background: #111; color: #fff; font-size: 0.9em; text-align: center; vertical-align: 0.05em; }
     p.role { font-weight: 400; color: #4a5160; font-size: clamp(15px, 2.4vw, 22px); margin-top: 1.4em; }
     body { flex-direction: column; }
     .restart { margin-top: 18px; font: inherit; font-size: 13px; color: #e8d9c8; background: transparent;
@@ -27,8 +30,8 @@
   <div class="paper">
     <span class="pin l"></span><span class="pin r"></span>
     <h1>再 10 分鐘就要打上課鐘了！</h1>
-    <p>觀察一下教室，</p>
-    <p>有哪些同學，<br>看起來不太一樣？<br>請走到他的身邊</p>
+    <p>觀察教室裡<br>哪些同學不太一樣？</p>
+    <p>請走到他身邊，點 <span class="qmark" aria-label="問號標記">?</span></p>
     <p class="role">待會是早上第一節，是你教的英文，你也是這個班的導師。</p>
   </div>
   <button id="restart" class="restart">↺ 從頭開始（清除這次參觀的進度）</button>

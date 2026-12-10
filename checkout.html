@@ -17,6 +17,8 @@
     .cmp th { color: var(--muted); font-weight: 600; }
     .cmp td:first-child { white-space: nowrap; }
     .cmp .st { color: var(--warn); white-space: nowrap; }
+    .cmp.sides th:first-child { width: 6.5em; }
+    .cmp.sides td:first-child { font-weight: 700; }
     .cmp .gap { display: block; color: var(--muted); font-size: 0.92em; margin-top: 0.3em; }
     .card { display: inline-block; font-family: "Courier New", monospace; background: #f1ead7; color: #3b3326; border-radius: 4px; padding: 0.6em 1.2em; margin: 0.2em 0 1.2em; letter-spacing: 0.05em; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
     .card b { color: #b3261e; font-size: 1.3em; }
@@ -256,11 +258,12 @@
           ＝ ${Math.round(pr.say * 40)} ＋ ${Math.round(pr.calm * 60)}。群組分類和下班後的選擇不計分。</p>
         <p>🔌 下班之後</p>
         <p class="narr">走出辦公室時，你選擇了「${off.choice === "reply" ? "現在回覆媽媽" : "先不回，明天上班再回"}」。這個選擇不計分。關於老師下班後要不要回訊息，台灣正在討論：</p>
-        <ul class="sides">
-          <li><b>教師團體：</b>指引只說「應避免」，沒有強制力，學校也管不到家長；老師不回，可能反被投訴「溝通不良」。主張立專法，讓老師下班後可以不讀、不回非緊急訊息。</li>
-          <li><b>家長團體：</b>多數支持老師休息，但雙薪家庭常常晚上才看得到聯絡簿；孩子的安全問題，一定要有找得到人的管道。</li>
-          <li><b>教育部與學校：</b>先以指引保障離線權、列出不當聯繫的樣態；部分學校和家長會一起訂出聯絡時段，並設緊急聯絡電話。</li>
-        </ul>
+        <table class="cmp sides">
+          <tr><th>立場</th><th>顧慮</th><th>主張與做法</th></tr>
+          <tr><td>教師團體</td><td>指引只說「應避免」，沒有強制力，學校也管不到家長；老師不回，可能反被投訴「溝通不良」。</td><td>立專法，讓老師下班後可以不讀、不回非緊急訊息。</td></tr>
+          <tr><td>家長團體</td><td>雙薪家庭常常晚上才看得到聯絡簿；孩子的安全問題，一定要有找得到人的管道。</td><td>多數支持老師休息，但要保留緊急時找得到人的管道。</td></tr>
+          <tr><td>教育部與學校</td><td>要保障老師離線，也要顧及家長聯繫的需要。</td><td>先以指引保障離線權、列出不當聯繫的樣態；部分學校和家長會一起訂出聯絡時段，並設緊急聯絡電話。</td></tr>
+        </table>
         <p class="narr">你覺得，這條界線應該由誰來畫？</p>
         <div class="vote" id="vote">${["老師自己", "學校和家長一起約定", "法律明文規定"].map(v => `<button data-v="${v}">${v}</button>`).join("")}</div>
         <p class="note" id="voted" style="color:var(--muted);font-size:.85em"></p>

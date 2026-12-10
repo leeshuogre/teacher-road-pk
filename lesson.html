@@ -283,7 +283,9 @@
           ${shuffled(ACTIVITIES).map(a => `<button class="option" data-id="${a.id}">${a.text}</button>`).join("")}
           <div id="msg"></div>
         </div>`;
+      let settled = false;
       root.querySelectorAll(".option").forEach(b => b.onclick = () => {
+        if (settled) return;
         const a = ACTIVITIES.find(x => x.id === b.dataset.id);
         PK.update(s => {
           s.lesson = s.lesson || {};
@@ -302,7 +304,17 @@
             <p class="hint">再選一次看看。</p>`;
           return;
         }
-        reveal(a);
+        // Right answer: show why first, then let the visitor move on.
+        settled = true;
+        b.style.borderColor = "var(--good)";
+        const first = PK.load().lesson.firstActivity;
+        document.getElementById("msg").innerHTML = `
+          <p class="result-good">✓ 這個設計很適合現在的小宇。</p>
+          <div class="why-box">${a.fb}</div>
+          ${first && first !== a.id
+            ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === first).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
+          <button class="primary" id="done">完成教案</button>`;
+        document.getElementById("done").onclick = () => reveal(a);
       });
     }
 
@@ -329,9 +341,17 @@
               <tr><th>流通<small>Circulation</small></th><td>發給小宇的班級，也上傳到英文科教學研究會和同事分享</td></tr>
             </table>
           </div>
-          <div class="why-box">${activity.fb}</div>
-          ${s.lesson.firstActivity && s.lesson.firstActivity !== activity.id
-            ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === s.lesson.firstActivity).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
+          <button class="primary" id="see">看看教材長什麼樣</button>
+        </div>`;
+      document.getElementById("see").onclick = () => handout(s, pdf);
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- handout ----------
+    function handout(s, pdf) {
+      window.scrollTo(0, 0);
+      root.innerHTML = `
+        <div class="passage">
           <p>你把這份講義存好，準備下週發給小宇的班級，也上傳到英文科教學研究會的共享資料夾，和同事分享：</p>
           ${pdf}
           <p class="narr" style="margin-top:1.2em">你看著講義，想像下週發下去的那一刻：也許小宇會盯著 Gengar 那張卡看很久，說不定還會舉手問：「老師，Psychic 是什麼意思？」</p>

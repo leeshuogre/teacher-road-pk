@@ -34,6 +34,14 @@
     .primary:disabled { opacity: 0.4; cursor: default; }
     .plan { background: #1b1b1b; border-left: 3px solid var(--good); border-radius: 6px; padding: 0.8em 1em; margin: 1em 0; }
     .plan li { margin: 0.2em 0; }
+    /* Digital curation 5C (Deschaine & Sharma, 2015): intro figure, step tags, closing table */
+    .why-box.curation::before { content: "💡 策展觀點"; }
+    .fivec { display: block; width: 100%; border-radius: 6px; margin: 0.5em 0 0.6em; background: #fff; }
+    .c5 { color: #9dbcff; }
+    table.c5t { width: 100%; border-collapse: collapse; margin: 0.4em 0 0; font-size: 0.92em; }
+    table.c5t th, table.c5t td { text-align: left; vertical-align: top; padding: 0.45em 0.6em; border-bottom: 1px solid #333; }
+    table.c5t th { white-space: nowrap; color: #9dbcff; font-weight: 700; }
+    table.c5t small { color: var(--muted); font-weight: 400; display: block; }
     .pdf { width: 100%; height: 70vh; border: 1px solid #333; border-radius: 8px; background: #fff; margin-top: 0.6em; }
   </style>
 </head>
@@ -46,19 +54,21 @@
     // (GitHub Pages or an Omeka S item URL); the last step then shows a placeholder.
     const HANDOUT_URL = "docs/subordinate-clauses-handout.pdf";
 
+    // 2026-12-11: options reworked with the user - each correct one maps to part of the handout
+    // (pictures, guide text + stats, Gengar picked by Xiaoyu); wrong ones look tempting on purpose.
     const MATERIALS = [
-      { id: "dex",    ok: true,  text: "遊戲內的英文圖鑑描述（自己截圖、改寫成短句）", src: "例：It hides in shadows…",
-        fb: "真實語料又貼近他的興趣，改寫後難度可控。" },
-      { id: "stats",  ok: true,  text: "身高、體重、屬性、弱點等資料欄位", src: "例：Height 2' 04\"、Weakness: Fire",
-        fb: "適合做比較、判斷的句子，例如誰比較重。" },
-      { id: "card",   ok: true,  text: "自己重新設計的「圖鑑卡」版面", src: "照官方資料自行排版",
-        fb: "自己整理資料、標示出處，最安全也最好控制。" },
-      { id: "fanart", ok: false, text: "網路上搜到的同人插畫", src: "來源不明的社群圖片",
-        fb: "作者與授權不明，放進教材有版權風險。" },
-      { id: "book",   ok: false, text: "整本付費參考書直接掃描", src: "坊間文法書",
-        fb: "直接複製付費教材有著作權問題，也跟學生興趣無關。" },
-      { id: "anime",  ok: false, text: "整集動畫影片", src: "約 20 分鐘",
-        fb: "太長、語速快，又有版權疑慮；一堂課很難消化。" }
+      { id: "pics",   ok: true,  text: "寶可夢的圖片", src: "例：Pikachu、Gengar 的官方圖",
+        fb: "看到熟悉的角色，小宇馬上會有興趣；圖片也能幫忙理解英文描述，不用全靠字。" },
+      { id: "dex",    ok: true,  text: "官方圖鑑的文字介紹", src: "寶可夢特徵描述，包含能力、屬性、身高、體重等",
+        fb: "特徵描述是真實的英文，本身就常帶有子句；屬性、身高、體重也能拿來比較、判斷。" },
+      { id: "pick",   ok: true,  text: "學生提過的寶可夢角色", src: "小宇說耿鬼很酷",
+        fb: "內容是學生自己選的，最貼近他在乎的事，也讓他覺得這堂課有他的一份。" },
+      { id: "game",   ok: false, text: "寶可夢英文版手遊", src: "讓學生上課用自己手機抓寶",
+        fb: "學生會很投入，但注意力會放在抓寶，不在英文上；有興趣不等於有學習。上課開手機也牽涉校規，而且不是每個學生都有手機或帳號。" },
+      { id: "book",   ok: false, text: "市售暢銷文法書", src: "掃描幾頁放進講義",
+        fb: "直接掃描付費教材放進講義，有著作權問題；內容也還是文法規則和制式例句，最後又回到小宇聽不進去的傳統教學。" },
+      { id: "anime",  ok: false, text: "寶可夢英文版動畫", src: "約 20 分鐘，有英文字幕",
+        fb: "一整集太長、語速快，一堂課很難消化；從網路找片源播放，也可能有版權疑慮。" }
     ];
 
     const SENTENCES = [
@@ -95,8 +105,8 @@
     const root = document.getElementById("root");
     const picked = new Set();
 
-    function header(n, title) {
-      return `<p class="step">STEP ${n} / 3</p><h2 style="font-size:1.15em;margin:0 0 0.6em">${title}</h2>`;
+    function header(n, title, c5) {
+      return `<p class="step">STEP ${n} / 3${c5 ? `　·　<span class="c5">5C：${c5}</span>` : ""}</p><h2 style="font-size:1.15em;margin:0 0 0.6em">${title}</h2>`;
     }
 
     // ---------- gate ----------
@@ -121,6 +131,11 @@
           ${scene}
           <p class="narr">螢幕上是下週要教的單元：<strong>三大從屬子句</strong>。</p>
           <p>你想起小宇書包上的寶貝球——如果這堂英文課，能從他真正有興趣的寶可夢開始呢？</p>
+          <div class="why-box curation">
+            <p>設計一份講義，其實也是一次策展。</p>
+            <img class="fivec" src="img/digital-curation-5c.jpg" alt="數位策展的五個 C：蒐集、分類、評析、概念化、流通與分享（改繪自 Deschaine & Sharma, 2015）">
+            <p>接下來，你會一步步經歷這五個步驟；實際操作時，順序可以彈性調整。</p>
+          </div>
           <div class="choices"><button class="link" id="go">開始設計教案</button></div>
         </div>`;
       document.getElementById("go").onclick = step1;
@@ -131,7 +146,7 @@
       picked.clear();
       root.innerHTML = `
         <div class="passage">
-          ${header(1, "蒐集素材：哪些適合放進教材？")}
+          ${header(1, "蒐集素材：哪些適合放進教材？", "蒐集 → 評析")}
           <p class="narr">選出你會使用的素材（可複選），再按「確認」。</p>
           <div class="cards">${MATERIALS.map(m => `
             <button class="card" data-id="${m.id}">${m.text}<span class="src">${m.src}</span><span class="fb"></span></button>`).join("")}
@@ -196,7 +211,7 @@
         Object.entries(CLAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
       root.innerHTML = `
         <div class="passage">
-          ${header(2, "對準學習目標：這句圖鑑描述用了哪一種子句？")}
+          ${header(2, "對準學習目標：這句圖鑑描述用了哪一種子句？", "分類")}
           <p class="narr">把蒐集到的句子，對應到這個單元要教的三大從屬子句。</p>
           ${SENTENCES.map(s => `
             <div class="match" data-id="${s.id}">
@@ -256,7 +271,7 @@
     function step3() {
       root.innerHTML = `
         <div class="passage">
-          ${header(3, "設計活動：你要怎麼帶這堂課？")}
+          ${header(3, "設計活動：你要怎麼帶這堂課？", "概念化")}
           ${ACTIVITIES.map(a => `<button class="option" data-id="${a.id}">${a.text}</button>`).join("")}
           <div id="msg"></div>
         </div>`;
@@ -287,7 +302,8 @@
     function reveal(activity) {
       const s = PK.update(x => { x.lesson.done = true; });
       PK.log("lesson-done", {});
-      const matNames = MATERIALS.filter(m => s.lesson.materials.includes(m.id) && m.ok).map(m => m.text);
+      const kept = MATERIALS.filter(m => (s.lesson.materials || []).includes(m.id) && m.ok).map(m => m.text);
+      const dropped = MATERIALS.filter(m => !m.ok).map(m => m.text);
       const pdf = HANDOUT_URL
         ? `<iframe class="pdf" src="${HANDOUT_URL}" title="從屬子句講義"></iframe>
            <p class="note">講義中的寶可夢圖片版權屬於 Nintendo / Creatures / GAME FREAK，僅作教學用途。</p>`
@@ -296,17 +312,19 @@
         <div class="passage">
           <p class="result-good">✓ 教案雛形完成</p>
           <div class="plan">
-            <ul>
-              <li><strong>切入點：</strong>小宇正在玩的寶可夢</li>
-              <li><strong>素材：</strong>${matNames.length ? matNames.join("、") : "（未選到合適素材）"}</li>
-              <li><strong>學習目標：</strong>三大從屬子句（形容詞、副詞、名詞子句）</li>
-              <li><strong>活動：</strong>${activity.text}</li>
-            </ul>
+            <p style="margin:0 0 0.2em"><strong>你剛剛走過的 5C</strong></p>
+            <table class="c5t">
+              <tr><th>蒐集<small>Collection</small></th><td>小宇的線索（寶貝球、「要有耿鬼！」），以及六種可能的教材素材</td></tr>
+              <tr><th>評析<small>Critiquing</small></th><td>留下：${kept.length ? kept.join("、") : "（未選到合適素材）"}<br>捨棄：${dropped.join("、")}</td></tr>
+              <tr><th>分類<small>Categorization</small></th><td>把圖鑑描述裡的句子，對應到形容詞、副詞、名詞三種子句</td></tr>
+              <tr><th>概念化<small>Conceptualization</small></th><td>${activity.text}</td></tr>
+              <tr><th>流通<small>Circulation</small></th><td>發給小宇的班級，也上傳到英文科教學研究會和同事分享</td></tr>
+            </table>
           </div>
           <div class="why-box">${activity.fb}</div>
           ${s.lesson.firstActivity && s.lesson.firstActivity !== activity.id
             ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === s.lesson.firstActivity).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
-          <p>你把這份講義存好，準備下週發給小宇的班級：</p>
+          <p>你把這份講義存好，準備下週發給小宇的班級，也上傳到英文科教學研究會的共享資料夾，和同事分享：</p>
           ${pdf}
           <p class="narr" style="margin-top:1.2em">你看著講義，想像下週發下去的那一刻：也許小宇會盯著 Gengar 那張卡看很久，說不定還會舉手問：「老師，Psychic 是什麼意思？」</p>
           <p class="narr">從一句不經意的回話，到一份講義——<br>這就是老師在課堂外看不見的專業。</p>

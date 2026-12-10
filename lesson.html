@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>教案設計｜把寶可夢變成英文課</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261211">
   <style>
     .step { color: var(--muted); font-size: 0.85em; letter-spacing: 0.05em; margin: 0 0 0.4em; }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.6em; margin: 1em 0; }
@@ -18,6 +18,7 @@
     .card.good { border-color: var(--good); }
     .card.bad { border-color: var(--bad); }
     .fb { display: block; font-size: 0.85em; margin-top: 0.4em; }
+    .fb:not(:empty)::before { content: "💡 理由："; font-weight: 700; color: #9dbcff; }
     .card.good .fb { color: var(--good); }
     .card.bad .fb { color: var(--bad); }
     .match { background: #1b1b1b; border: 1px solid #333; border-radius: 10px; padding: 0.8em 1em; margin: 0 0 0.7em; }
@@ -169,7 +170,7 @@
           });
           document.getElementById("msg").innerHTML =
             `<p class="result-good">素材都選對了！</p>
-             <p class="narr">好的素材要同時貼近學生興趣、份量適中，而且合法可用。</p>`;
+             <p class="why-box">好的素材要同時貼近學生興趣、份量適中，而且合法可用。</p>`;
           ok.textContent = "下一步";
           ok.dataset.done = "1";
           return;
@@ -273,7 +274,7 @@
           b.style.borderColor = "var(--bad)";
           document.getElementById("msg").innerHTML = `
             <p class="result-bad">這個設計還需要多考量：</p>
-            <ul class="narr" style="margin-top:0">${a.why.map(t => `<li>${t}</li>`).join("")}</ul>
+            <div class="why-box"><ul style="margin-top:0">${a.why.map(t => `<li>${t}</li>`).join("")}</ul></div>
             <p class="narr">想一想：對現在的小宇來說，這堂課的第一步最需要的是什麼——是馬上產出，還是先讓他讀得懂、做得到？</p>
             <p class="hint">再選一次看看。</p>`;
           return;
@@ -302,7 +303,7 @@
               <li><strong>活動：</strong>${activity.text}</li>
             </ul>
           </div>
-          <p class="narr">${activity.fb}</p>
+          <div class="why-box">${activity.fb}</div>
           ${s.lesson.firstActivity && s.lesson.firstActivity !== activity.id
             ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === s.lesson.firstActivity).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
           <p>一週後，你把這份講義發給小宇的班級：</p>

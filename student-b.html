@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>學生 B｜小晴</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261211">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Iansui&family=LXGW+WenKai+TC&display=swap" rel="stylesheet">
@@ -386,7 +386,7 @@
           ${correct.map((i, k) => `
             <div class="fb-item ${i === said ? "said" : ""}">
               <div class="head"><span>${"①②③"[k]} ${r.options[i].text}</span>${eff(r.options[i].d)}</div>
-              <div class="why">${r.options[i].why}</div>
+              <div class="why why-inline">${r.options[i].why}</div>
               <div class="yours">你排在第 ${ranked.indexOf(i) + 1} 名</div>
             </div>`).join("")}
           <p class="note">（閱讀時倒數暫停）</p>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>學生 A｜小宇</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body>
   <button class="back" id="back" title="上一步" hidden>↶</button>
@@ -120,7 +120,7 @@
             <div class="passage">
               <p class="result-bad">時間到。</p>
               <p class="narr">你還在猶豫，小宇已經又趴回桌上了。</p>
-              <p class="narr">在真實的課堂裡，猶豫本身也是一種選擇。</p>
+              <p class="why-box">在真實的課堂裡，猶豫本身也是一種選擇。</p>
               <div class="choices"><button class="link" id="again">再想一次</button></div>
             </div>`;
           document.getElementById("again").onclick = askQuestion;
@@ -142,7 +142,7 @@
           ${right
             ? `<p class="result-good">✓ 這是個很好的切入點。</p>`
             : `<p class="result-bad">這句話不太適合當切入點。</p>`}
-          <p class="narr">${opt.fb}</p>
+          <div class="why-box">${opt.fb}</div>
           ${right
             ? (done
                 ? `<p class="result-good">你也已經在小宇的座位旁找到證據了。</p>`

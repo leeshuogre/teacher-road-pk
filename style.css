@@ -89,6 +89,17 @@ button.link:hover, button.link:focus-visible { color: var(--link-hover); text-de
 
 .clue-img { display: block; width: 220px; max-width: 60%; margin: 0 0 1.2em; border-radius: 12px; }
 
+/* Teaching rationale ("why") - one look on every page, so visitors can tell
+   the story apart from the reasoning behind it (less cognitive load). */
+.why-box { background: rgba(110, 160, 255, 0.09); border-left: 3px solid #7fa8ff; border-radius: 6px;
+           padding: 0.55em 0.9em; margin: 0 0 1em; color: #dbe4f5; }
+.why-box::before, .why-tag::before { content: "💡 背後的理由"; display: block; font-size: 0.78em; font-weight: 700;
+           color: #9dbcff; letter-spacing: 0.04em; margin-bottom: 0.2em; font-style: normal; }
+.why-box p, .why-box ul { margin: 0 0 0.5em; }
+.why-box > :last-child { margin-bottom: 0; }
+.why-box .narr { color: inherit; }
+.why-inline::before { content: "💡 理由："; font-weight: 700; color: #9dbcff; }
+
 .note { color: var(--muted); font-size: 0.85em; margin-top: 2.4em; }
 
 /* story flow: school bell + to-do after class */

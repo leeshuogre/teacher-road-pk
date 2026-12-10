@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>家長展間｜辦公室的電腦</title>
-  <link rel="stylesheet" href="parents.css">
+  <link rel="stylesheet" href="parents.css?v=20261211">
 </head>
 <body>
   <div id="app">
@@ -664,7 +664,7 @@
       t.querySelectorAll("button").forEach(x => x.disabled = true);
       const v = document.createElement("div");
       v.className = "verdict";
-      v.innerHTML = `<b>你的選擇：${BINS.find(x => x.id === b).label}</b><br>${m.note}<br><span class="tip">${m.tip}</span>`;
+      v.innerHTML = `<b>你的選擇：${BINS.find(x => x.id === b).label}</b><span class="why-l">${m.note}</span><span class="tip">${m.tip}</span>`;
       t.after(v);
     });
     rec(p => { p.triage = { ...tri }; });

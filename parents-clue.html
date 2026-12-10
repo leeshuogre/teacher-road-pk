@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>辦公室裡</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261211">
   <style>
     .painting { display: block; width: 100%; max-width: 440px; border-radius: 4px; box-shadow: 0 4px 18px rgba(0,0,0,.5); margin: 0 0 0.6em; }
     .label { display: inline-block; background: #f4efe2; color: #3b3326; font-size: 0.82em; padding: 0.3em 0.8em; border-radius: 2px; margin: 0 0 1.2em; }
@@ -43,7 +43,7 @@
     const clues = () => PK.load().pclues || {};
     function setClue(fn) { PK.update(s => { s.pclues = s.pclues || {}; fn(s.pclues); }); }
     const back = `<p class="hint">關掉這個視窗，回到辦公室。</p>`;
-    const fbk = (g, html) => `<div class="fbk ${g}">${html}</div>`;
+    const fbk = (g, html) => `<div class="fbk why-tag ${g}">${html}</div>`;
     const lin = t => `<p class="who">林老師</p><p class="say">「${t}」</p>`;
 
     // ---------------- Ms. Lin ----------------

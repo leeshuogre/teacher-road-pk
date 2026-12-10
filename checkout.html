@@ -69,7 +69,8 @@
     //      the current rules are shown, the visitor decides to reply now or tomorrow (s.parents.offline);
     //   2. self-evaluation; 3. results, incl. the right-to-disconnect debate.
     // Reads the records parents.html left in PK state (s.parents). No punch clock: teachers don't clock out.
-    const END_URL = "";   // 結束頁 (teammates' block). Empty = not ready yet.
+    // 2026-12-11: temporarily the PK Room; replace with the real 結束頁 (teammates' block) later.
+    const END_URL = "https://partyisland-course.dlll.nccu.edu.tw/exhibition?id=6afb6ccb4ca0030157e13699&room=1&watchType=";
 
     const QS = [
       { key: "say",  t: "我在說明小晴的狀況時，說得清楚，也沒有違背對她的承諾。" },
@@ -282,8 +283,8 @@
         <p class="narr">而守住自己的時間，是為了明天還能好好地陪他們。</p>
         <p class="narr">明天，又是新的一天。</p>
         <div class="choices">${END_URL
-          ? `<button class="link" onclick="window.top.location.href='${END_URL}'">前往結束頁 →</button>`
-          : `<span class="note">前往結束頁（建置中）</span>`}</div>
+          ? `<button class="link" onclick="window.top.location.href='${END_URL}'">離開展間</button>`
+          : `<span class="note">離開展間（建置中）</span>`}</div>
       </div>`;
       document.getElementById("vote").querySelectorAll("button").forEach(b => b.onclick = () => {
         document.querySelectorAll("#vote button").forEach(x => x.classList.toggle("on", x === b));

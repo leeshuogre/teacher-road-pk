@@ -306,9 +306,9 @@
           <div class="why-box">${activity.fb}</div>
           ${s.lesson.firstActivity && s.lesson.firstActivity !== activity.id
             ? `<p class="narr">你一開始選的是「${ACTIVITIES.find(x => x.id === s.lesson.firstActivity).text}」——想法不錯，但對現在的小宇來說，第一步要先讓他讀得懂、做得到。</p>` : ""}
-          <p>一週後，你把這份講義發給小宇的班級：</p>
+          <p>你把這份講義存好，準備下週發給小宇的班級：</p>
           ${pdf}
-          <p class="narr" style="margin-top:1.2em">那天，小宇第一次沒有趴下。他盯著 Gengar 那張卡看了很久，還舉手問：「老師，Psychic 是什麼意思？」</p>
+          <p class="narr" style="margin-top:1.2em">你看著講義，想像下週發下去的那一刻：也許小宇會盯著 Gengar 那張卡看很久，說不定還會舉手問：「老師，Psychic 是什麼意思？」</p>
           <p class="narr">從一句不經意的回話，到一份講義——<br>這就是老師在課堂外看不見的專業。</p>
           <div id="next-step" style="margin-top:1.6em">${nextStep(s)}</div>
         </div>`;
@@ -317,9 +317,9 @@
     // Where the story goes after the lesson draft.
     function nextStep(s) {
       if (STORY.bDone(s)) {
-        return `<p class="narr">（回到現在）你闔上筆電。小宇的事告一段落了。</p>${STORY.parentsLink("但別忘了你還需要聯絡小晴的媽媽……")}`;
+        return `<p class="narr">你闔上筆電。小宇的事告一段落了。</p>${STORY.parentsLink("但別忘了你還需要聯絡小晴的媽媽……")}`;
       }
-      return `<p class="narr">（回到現在）你闔上筆電，抬起頭——</p>
+      return `<p class="narr">你闔上筆電，抬起頭——</p>
         <p class="narr">小晴不知道什麼時候站到了辦公桌旁，手裡緊緊抱著聯絡簿，好像有話想說。</p>
         <p class="hint">關掉這個視窗，走過去聽聽小晴想說什麼吧。</p>`;
     }

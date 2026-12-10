@@ -105,8 +105,15 @@
     const root = document.getElementById("root");
     const picked = new Set();
 
+    // Random card order each time step 1 is shown, so the right answers are not always first.
+    function shuffled(list) {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+
     function header(n, title, c5) {
-      return `<p class="step">STEP ${n} / 3${c5 ? `　·　<span class="c5">5C：${c5}</span>` : ""}</p><h2 style="font-size:1.15em;margin:0 0 0.6em">${title}</h2>`;
+      return `<p class="step">STEP ${n} / 3${c5 ? `　·　<span class="c5">5C 中的${c5}</span>` : ""}</p><h2 style="font-size:1.15em;margin:0 0 0.6em">${title}</h2>`;
     }
 
     // ---------- gate ----------
@@ -146,9 +153,9 @@
       picked.clear();
       root.innerHTML = `
         <div class="passage">
-          ${header(1, "蒐集素材：哪些適合放進教材？", "蒐集 → 評析")}
+          ${header(1, "蒐集素材：哪些適合放進教材？", "蒐集、評析")}
           <p class="narr">選出你會使用的素材（可複選），再按「確認」。</p>
-          <div class="cards">${MATERIALS.map(m => `
+          <div class="cards">${shuffled(MATERIALS).map(m => `
             <button class="card" data-id="${m.id}">${m.text}<span class="src">${m.src}</span><span class="fb"></span></button>`).join("")}
           </div>
           <button class="primary" id="ok" disabled>確認</button>
@@ -211,7 +218,7 @@
         Object.entries(CLAUSES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
       root.innerHTML = `
         <div class="passage">
-          ${header(2, "對準學習目標：這句圖鑑描述用了哪一種子句？", "分類")}
+          ${header(2, "對準學習目標：這句圖鑑描述用了哪一種子句？", "分類、概念化")}
           <p class="narr">把蒐集到的句子，對應到這個單元要教的三大從屬子句。</p>
           ${SENTENCES.map(s => `
             <div class="match" data-id="${s.id}">

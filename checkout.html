@@ -287,7 +287,7 @@
       </div>`;
       document.getElementById("vote").querySelectorAll("button").forEach(b => b.onclick = () => {
         document.querySelectorAll("#vote button").forEach(x => x.classList.toggle("on", x === b));
-        PK.update(s => { s.parents.offlineVote = b.dataset.v; });
+        PK.update(s => { (s.parents = s.parents || {}).offlineVote = b.dataset.v; });
         PK.log("parents_offline_vote", { v: b.dataset.v });
         document.getElementById("voted").textContent = "沒有標準答案。這也是現在台灣的老師、家長和教育部還在討論的問題。";
       });

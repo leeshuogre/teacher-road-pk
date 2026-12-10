@@ -290,7 +290,7 @@
       const matNames = MATERIALS.filter(m => s.lesson.materials.includes(m.id) && m.ok).map(m => m.text);
       const pdf = HANDOUT_URL
         ? `<iframe class="pdf" src="${HANDOUT_URL}" title="從屬子句講義"></iframe>
-           <p class="note"><a href="${HANDOUT_URL}" target="_blank" rel="noopener" style="color:var(--link)">在新視窗開啟講義</a>　·　講義中的寶可夢圖片版權屬於 Nintendo / Creatures / GAME FREAK，僅作教學用途。</p>`
+           <p class="note">講義中的寶可夢圖片版權屬於 Nintendo / Creatures / GAME FREAK，僅作教學用途。</p>`
         : `<p class="note">（講義 PDF 尚未上線）</p>`;
       root.innerHTML = `
         <div class="passage">

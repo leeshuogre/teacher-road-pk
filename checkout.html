@@ -256,6 +256,15 @@
         <p class="how">怎麼算的：只看你<b>第一次</b>的選擇，✓ 得 1 分、△ 得 0.5 分、✗ 得 0 分。<br>
           說明問題（組訊息的 4 句，平均）× 40　＋　安撫情緒（回覆媽媽的 3 次，平均）× 60<br>
           ＝ ${Math.round(pr.say * 40)} ＋ ${Math.round(pr.calm * 60)}。群組分類和下班後的選擇不計分。</p>
+        <div class="choices"><button class="btn" id="offwork">下班之後 →</button></div>
+      </div>`;
+      document.getElementById("offwork").onclick = () => offWork(off);
+    }
+
+    // Second screen: the after-hours debate, the vote and the closing lines.
+    function offWork(off) {
+      window.scrollTo(0, 0);
+      root.innerHTML = `<div class="passage">
         <p>🔌 下班之後</p>
         <p class="narr">走出辦公室時，你選擇了「${off.choice === "reply" ? "現在回覆媽媽" : "先不回，明天上班再回"}」。這個選擇不計分。關於老師下班後要不要回訊息，台灣正在討論：</p>
         <table class="cmp sides">

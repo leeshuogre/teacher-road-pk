@@ -105,9 +105,10 @@
     const root = document.getElementById("root");
     const picked = new Set();
 
-    // Random card order each time step 1 is shown, so the right answers are not always first.
+    // Shuffle a copy once each time a step opens, so the right answers are not always first.
+    // Retries inside a step keep the same order (cards don't jump around).
     function shuffled(list) {
-      const a = [...list];
+      const a = list.slice();
       for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
       return a;
     }
@@ -141,7 +142,7 @@
           <div class="why-box curation">
             <p>設計一份講義，其實也是一次策展。</p>
             <img class="fivec" src="img/digital-curation-5c.jpg" alt="數位策展的五個 C：蒐集、分類、評析、概念化、流通與分享（改繪自 Deschaine & Sharma, 2015）">
-            <p>接下來，你會一步步經歷這五個步驟；實際操作時，順序可以彈性調整。</p>
+            <p>接下來，你會一步步經歷這些步驟；它們不一定照順序，常常會交錯、反覆出現。</p>
           </div>
           <div class="choices"><button class="link" id="go">開始設計教案</button></div>
         </div>`;
@@ -278,8 +279,8 @@
     function step3() {
       root.innerHTML = `
         <div class="passage">
-          ${header(3, "設計活動：你要怎麼帶這堂課？", "概念化")}
-          ${ACTIVITIES.map(a => `<button class="option" data-id="${a.id}">${a.text}</button>`).join("")}
+          ${header(3, "設計活動：你要怎麼帶這堂課？", "概念化、評析")}
+          ${shuffled(ACTIVITIES).map(a => `<button class="option" data-id="${a.id}">${a.text}</button>`).join("")}
           <div id="msg"></div>
         </div>`;
       root.querySelectorAll(".option").forEach(b => b.onclick = () => {
@@ -322,9 +323,9 @@
             <p style="margin:0 0 0.2em"><strong>你剛剛走過的 5C</strong></p>
             <table class="c5t">
               <tr><th>蒐集<small>Collection</small></th><td>小宇的線索（寶貝球、「要有耿鬼！」），以及六種可能的教材素材</td></tr>
-              <tr><th>評析<small>Critiquing</small></th><td>留下：${kept.length ? kept.join("、") : "（未選到合適素材）"}<br>捨棄：${dropped.join("、")}</td></tr>
+              <tr><th>評析<small>Critiquing</small></th><td>留下：${kept.length ? kept.join("、") : "（未選到合適素材）"}<br>捨棄：${dropped.join("、")}<br>也比較了三種活動設計，選出最適合小宇的</td></tr>
               <tr><th>分類<small>Categorization</small></th><td>把圖鑑描述裡的句子，對應到形容詞、副詞、名詞三種子句</td></tr>
-              <tr><th>概念化<small>Conceptualization</small></th><td>${activity.text}</td></tr>
+              <tr><th>概念化<small>Conceptualization</small></th><td>把圖鑑的文字轉成文法教材，並設計成「先讀圖鑑卡，再判斷句子」的活動</td></tr>
               <tr><th>流通<small>Circulation</small></th><td>發給小宇的班級，也上傳到英文科教學研究會和同事分享</td></tr>
             </table>
           </div>

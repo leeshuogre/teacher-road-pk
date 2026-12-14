@@ -69,7 +69,7 @@
           <div class="passage">
             ${imgTag()}
             ${item.glance || item.found}
-            <p class="hint">你還不太認識這位學生。先去和他聊聊吧。</p>
+            <p class="hint">你還不知道小宇今天怎麼了。先走到他身邊，點他背後的 <span aria-label="問號標記" style="display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;border-radius:50%;background:#111;color:#fff;border:1px solid #fff;text-align:center;font-weight:700;font-style:normal">?</span> 和他聊聊吧。</p>
             ${PK.storageOk() ? "" : `<div class="choices"><button class="link" id="skip">我已經和他聊過了</button></div>`}
           </div>`;
         const skip = document.getElementById("skip");
